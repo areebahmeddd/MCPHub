@@ -1,0 +1,156 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: superboxd
+  namespace: {{ .Release.Namespace }}
+  labels: {{- include "superbox.labels" . | nindent 4 }}
+spec:
+  {{- with .Values.service.clusterIP }}
+  clusterIP: {{ . | quote }}
+  {{- end }}
+  selector: {{- include "superbox.selector" . | nindent 4 }}
+  ports:
+    - name: https
+      port: 443
+      targetPort: https
+    {{- if .Values.service.http }}
+    - name: http
+      port: 80
+      targetPort: http
+    {{- end }}
+---
+# Leaves out the health port, whose number of connections has no limit. The kubelet is always let in.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: superboxd
+  namespace: {{ .Release.Namespace }}
+  labels: {{- include "superbox.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels: {{- include "superbox.selector" . | nindent 6 }}
+  policyTypes:
+    - Ingress
+  ingress:
+    - ports:
+        - port: https
+        - port: metrics
+        {{- if .Values.service.http }}
+        - port: http
+        {{- end }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: superboxd
+  namespace: {{ .Release.Namespace }}
+  labels: {{- include "superbox.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicas }}
+  selector:
+    matchLabels: {{- include "superbox.selector" . | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- merge (include "superbox.selector" . | fromYaml) .Values.podLabels | toYaml | nindent 8 }}
+      annotations: {{- merge (dict) .Values.podAnnotations (dict "prometheus.io/scrape" "true" "prometheus.io/port" "8080") | toYaml | nindent 8 }}
+    spec:
+      {{- include "superbox.scheduling" . | nindent 6 }}
+      serviceAccountName: superboxd
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels: {{- include "superbox.selector" . | nindent 14 }}
+      containers:
+        - name: superboxd
+          image: {{ include "superbox.image" (list . .Values.image.superboxd) }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args:
+            - -issuer={{ include "superbox.issuer" . }}
+            - {{ printf "-audience=%s" .Values.audience | quote }}
+            - -namespaces={{ join "," .Values.namespaces }}
+            - -probe-image={{ include "superbox.image" (list . .Values.image.probe) }}
+            - -beacon=superbox-beacon.{{ .Release.Namespace }}.svc:8080
+            - -probe-timeout={{ .Values.probe.timeout }}
+            - -settle={{ .Values.probe.settle }}
+            - -concurrency={{ .Values.probe.concurrency }}
+            - -key-lifetime={{ .Values.keys.lifetime }}
+            - {{ printf "-outside-ipv4=%s" .Values.outside.ipv4 | quote }}
+            - {{ printf "-outside-ipv6=%s" .Values.outside.ipv6 | quote }}
+            - {{ printf "-outside-host=%s" .Values.outside.host | quote }}
+            - {{ printf "-outside-dns=%s" .Values.outside.dns | quote }}
+            - {{ printf "-outside-name=%s" .Values.outside.name | quote }}
+            {{- if .Values.service.http }}
+            - -http-listen=:8082
+            {{- end }}
+            {{- if .Values.spiffe.enabled }}
+            - -spiffe-socket=unix:///spiffe/{{ .Values.spiffe.socketFile }}
+            - -spiffe-trust-domain={{ .Values.spiffe.trustDomain }}
+            - -spiffe-path-prefix={{ .Values.spiffe.pathPrefix }}
+            - -spiffe-pod-label={{ .Values.spiffe.podLabel }}
+            {{- end }}
+          env:
+            - name: POD_NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+          ports:
+            - name: https
+              containerPort: 8443
+            {{- if .Values.service.http }}
+            - name: http
+              containerPort: 8082
+            {{- end }}
+            - name: metrics
+              containerPort: 8080
+            - name: health
+              containerPort: 8081
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: health
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: health
+            periodSeconds: 5
+          # The Service stops sending callers here before the server closes.
+          lifecycle:
+            preStop:
+              sleep:
+                seconds: 5
+          resources: {{- toYaml .Values.resources | nindent 12 }}
+          securityContext: {{- include "superbox.containerSecurity" . | nindent 12 }}
+          volumeMounts:
+            - name: tls
+              mountPath: /tls
+              readOnly: true
+            {{- if .Values.spiffe.enabled }}
+            - name: spiffe
+              mountPath: /spiffe
+              readOnly: true
+            {{- end }}
+      volumes:
+        - name: tls
+          secret:
+            secretName: {{ .Values.tls.existingSecret | default "superboxd-tls" }}
+        {{- if .Values.spiffe.enabled }}
+        - name: spiffe
+          csi:
+            driver: {{ .Values.spiffe.csiDriver }}
+            readOnly: true
+        {{- end }}
+{{- if gt (int .Values.replicas) 1 }}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: superboxd
+  namespace: {{ .Release.Namespace }}
+  labels: {{- include "superbox.labels" . | nindent 4 }}
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels: {{- include "superbox.selector" . | nindent 6 }}
+{{- end }}

@@ -1,0 +1,74 @@
+{{- if not .Values.tls.existingSecret }}
+{{- $issuer := .Values.tls.certManager.issuerRef }}
+{{- if not $issuer.name }}
+# This CA outlives the certificate it signs, so resources can go on trusting "ca.crt" after a renewal.
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: superboxd-selfsigned
+  namespace: {{ .Release.Namespace }}
+  labels: {{- include "superbox.labels" . | nindent 4 }}
+spec:
+  selfSigned: {}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: superboxd-ca
+  namespace: {{ .Release.Namespace }}
+  labels: {{- include "superbox.labels" . | nindent 4 }}
+spec:
+  isCA: true
+  commonName: superboxd-ca
+  secretName: superboxd-ca
+  duration: 87600h
+  privateKey:
+    algorithm: ECDSA
+    size: 384
+    rotationPolicy: Never
+  issuerRef:
+    name: superboxd-selfsigned
+    kind: Issuer
+---
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: superboxd
+  namespace: {{ .Release.Namespace }}
+  labels: {{- include "superbox.labels" . | nindent 4 }}
+spec:
+  ca:
+    secretName: superboxd-ca
+---
+{{- end }}
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: superboxd
+  namespace: {{ .Release.Namespace }}
+  labels: {{- include "superbox.labels" . | nindent 4 }}
+spec:
+  secretName: superboxd-tls
+  privateKey:
+    algorithm: ECDSA
+    size: 384
+    rotationPolicy: Always
+  dnsNames:
+    - superboxd.{{ .Release.Namespace }}.svc
+    - superboxd.{{ .Release.Namespace }}.svc.cluster.local
+    {{- with .Values.tls.certManager.dnsNames }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+  {{- with .Values.tls.certManager.ipAddresses }}
+  ipAddresses: {{- toYaml . | nindent 4 }}
+  {{- end }}
+  issuerRef:
+    {{- if $issuer.name }}
+    name: {{ $issuer.name }}
+    kind: {{ $issuer.kind }}
+    group: {{ $issuer.group }}
+    {{- else }}
+    name: superboxd
+    kind: Issuer
+    {{- end }}
+{{- end }}

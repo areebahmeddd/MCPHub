@@ -1,0 +1,99 @@
+# Required: existing namespaces that hold boxes. superbox may only look at and exec into pods here.
+namespaces: []
+
+# Lets policies with "onBreach: Delete" delete pods.
+allowDelete: false
+
+probe:
+  # Time allowed for each connection attempt.
+  timeout: 3s
+  # Time a configuration must stay unchanged before it is tested.
+  settle: 10s
+  # Number of boxes tested at once.
+  concurrency: 30
+
+# Public destinations used to look for a way out. Point these at machines you control if you can.
+# An empty address skips the check.
+outside:
+  ipv4: 1.1.1.1
+  ipv6: "2606:4700:4700::1111"
+  host: one.one.one.one
+  dns: 1.1.1.1
+  name: example.com
+
+# URL that resources know the token service by, and the "iss" of every token. Empty means
+# https://superboxd.<release namespace>.svc, which only works for resources that can resolve
+# cluster names.
+issuer: ""
+
+# Audience of the service account tokens that boxes present to superbox.
+audience: superbox
+
+keys:
+  # Age at which signing keys are replaced.
+  lifetime: 720h
+
+tls:
+  # Secret of type kubernetes.io/tls. Empty means that cert-manager issues one.
+  existingSecret: ""
+  certManager:
+    # An empty name creates a private CA for this release. Its certificate is "ca.crt" in the
+    # Secret superboxd-tls.
+    issuerRef:
+      name: ""
+      kind: ClusterIssuer
+      group: cert-manager.io
+    # More names and addresses to put on the certificate, such as the issuer's.
+    dnsNames: []
+    ipAddresses: []
+
+service:
+  # Fixed address, for API servers that cannot resolve cluster names.
+  clusterIP: ""
+  # Also serves port 80 without TLS, for callers in the cluster that cannot trust a private CA.
+  # Tokens then cross the pod network in the clear.
+  http: false
+
+# Accepts SPIFFE JWT-SVIDs, for platforms such as OpenShell that request tokens on the box's
+# behalf. superboxd's pods do not start until the SPIFFE CSI driver is installed.
+spiffe:
+  enabled: false
+  # Required: the trust domain of your SPIRE server. Boxes from federated domains are refused.
+  trustDomain: ""
+  csiDriver: csi.spiffe.io
+  socketFile: spire-agent.sock
+  # A box's SPIFFE ID is spiffe://<trustDomain><pathPrefix><value of podLabel on its pod>.
+  pathPrefix: /openshell/sandbox/
+  podLabel: openshell.ai/boundary-pair
+
+# Pods of superboxd, and as many of the beacon. One superboxd tests at a time, and
+# all of them issue tokens.
+replicas: 2
+
+image:
+  # A name with a digest, such as name@sha256:..., is used as it is and ignores the tag.
+  superboxd: ghcr.io/areebahmeddd/superboxd
+  probe: ghcr.io/areebahmeddd/superbox-probe
+  # Empty means the chart's appVersion.
+  tag: ""
+  pullPolicy: IfNotPresent
+
+# Used by superboxd and the beacon. The probe runs inside other pods, so its image is pulled with
+# the secrets of those pods or of the node.
+imagePullSecrets: []
+
+# Applies to superboxd only.
+resources:
+  requests:
+    cpu: 50m
+    memory: 128Mi
+  limits:
+    memory: 512Mi
+
+# The settings below apply to the pods of superboxd and of the beacon, except that only superboxd is
+# annotated for Prometheus. An annotation set here replaces the chart's own.
+podLabels: {}
+podAnnotations: {}
+nodeSelector: {}
+tolerations: []
+priorityClassName: ""

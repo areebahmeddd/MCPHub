@@ -1,0 +1,12 @@
+apiVersion: v2
+name: superbox
+description: Tests agent sandboxes and issues tokens that say what was proved.
+type: application
+version: 1.0.0
+appVersion: 1.0.0
+kubeVersion: ">=1.33.0-0"
+home: https://superbox.1mindlabs.org
+sources:
+  - https://github.com/areebahmeddd/superbox
+annotations:
+  artifacthub.io/license: Apache-2.0

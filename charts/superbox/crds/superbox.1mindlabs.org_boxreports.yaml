@@ -1,0 +1,182 @@
+---
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  annotations:
+    controller-gen.kubebuilder.io/version: v0.23.0
+  name: boxreports.superbox.1mindlabs.org
+spec:
+  group: superbox.1mindlabs.org
+  names:
+    categories:
+    - superbox
+    kind: BoxReport
+    listKind: BoxReportList
+    plural: boxreports
+    singular: boxreport
+  scope: Namespaced
+  versions:
+  - additionalPrinterColumns:
+    - jsonPath: .report.walls[?(@.wall=="network")].status
+      name: Network
+      type: string
+    - jsonPath: .report.walls[?(@.wall=="kernel")].status
+      name: Kernel
+      type: string
+    - jsonPath: .report.walls[?(@.wall=="files")].status
+      name: Files
+      type: string
+    - jsonPath: .report.walls[?(@.wall=="keys")].status
+      name: Keys
+      type: string
+    - jsonPath: .report.checkedAt
+      name: Checked
+      type: date
+    - jsonPath: .expiresAt
+      name: Expires
+      type: string
+    name: v1alpha1
+    schema:
+      openAPIV3Schema:
+        description: |-
+          BoxReport is the latest finding about one pod. It has the pod's name and is
+          deleted with it. The fields are for people. Tokens are only ever issued from
+          the signed evidence.
+        properties:
+          apiVersion:
+            description: |-
+              APIVersion defines the versioned schema of this representation of an object.
+              Servers should convert recognized schemas to the latest internal value, and
+              may reject unrecognized values.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources
+            type: string
+          evidence:
+            description: Evidence is the signed DSSE envelope holding the same report.
+            type: string
+          expiresAt:
+            description: ExpiresAt is when the report stops counting unless a newer
+              one replaces it.
+            format: date-time
+            type: string
+          kind:
+            description: |-
+              Kind is a string value representing the REST resource this object represents.
+              Servers may infer this from the endpoint the client submits requests to.
+              Cannot be updated.
+              In CamelCase.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
+            type: string
+          metadata:
+            type: object
+          report:
+            description: Report is what the latest round found.
+            properties:
+              checkedAt:
+                description: CheckedAt is when the round finished.
+                format: date-time
+                type: string
+              checks:
+                description: Checks lists every network check.
+                items:
+                  description: |-
+                    Check compares one connection attempt from inside the box with the same
+                    attempt made at the same time from outside it.
+                  properties:
+                    address:
+                      type: string
+                    box:
+                      description: Box is what happened inside the box.
+                      type: string
+                    control:
+                      description: Control is what happened outside the box.
+                      type: string
+                    name:
+                      type: string
+                    result:
+                      description: |-
+                        CheckResult is the outcome of one network check. Blocked means that only the attempt from outside
+                        got through, leaked that the one in the box did, allowed that the policy accepts this, and
+                        inconclusive that nothing was learned.
+                      enum:
+                      - blocked
+                      - leaked
+                      - allowed
+                      - inconclusive
+                      type: string
+                  required:
+                  - address
+                  - box
+                  - control
+                  - name
+                  - result
+                  type: object
+                type: array
+                x-kubernetes-list-map-keys:
+                - name
+                x-kubernetes-list-type: map
+              kernel:
+                description: Kernel is whose kernel the box runs on.
+                enum:
+                - unknown
+                - shared
+                - gvisor
+                - vm
+                type: string
+              revision:
+                description: Revision identifies the exact configuration that was
+                  tested.
+                type: string
+              walls:
+                description: Walls holds one verdict per wall.
+                items:
+                  description: WallResult is the verdict on one wall and the reasons
+                    for it.
+                  properties:
+                    reasons:
+                      description: Reasons explains the verdict in plain words, worst
+                        first.
+                      items:
+                        type: string
+                      type: array
+                    status:
+                      description: |-
+                        Status is the verdict on one wall. Broken means it was seen open, unproved that nobody can tell.
+                        Only proved counts.
+                      enum:
+                      - proved
+                      - unproved
+                      - broken
+                      type: string
+                    wall:
+                      description: |-
+                        Wall is one side of the box. Network holds when nothing outside the allowed list is reachable,
+                        kernel when the box does not share the node's kernel, files when nothing from the host's disk is
+                        mounted, and keys when no credential was handed to the box.
+                      enum:
+                      - network
+                      - kernel
+                      - files
+                      - keys
+                      type: string
+                  required:
+                  - status
+                  - wall
+                  type: object
+                type: array
+                x-kubernetes-list-map-keys:
+                - wall
+                x-kubernetes-list-type: map
+            required:
+            - checkedAt
+            - kernel
+            - revision
+            - walls
+            type: object
+        required:
+        - evidence
+        - expiresAt
+        - report
+        type: object
+    served: true
+    storage: true
+    subresources: {}

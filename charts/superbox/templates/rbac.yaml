@@ -1,0 +1,171 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: superboxd
+  namespace: {{ .Release.Namespace }}
+  labels: {{- include "superbox.labels" . | nindent 4 }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: superboxd
+  labels: {{- include "superbox.labels" . | nindent 4 }}
+rules:
+  - apiGroups: [authentication.k8s.io]
+    resources: [tokenreviews]
+    verbs: [create]
+  - apiGroups: [""]
+    resources: [nodes]
+    verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: superboxd
+  labels: {{- include "superbox.labels" . | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: superboxd
+subjects:
+  - kind: ServiceAccount
+    name: superboxd
+    namespace: {{ .Release.Namespace }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  # Changing a BoxPolicy decides what counts as proof, so that right is not handed out here.
+  name: superbox-view
+  labels:
+    {{- include "superbox.labels" . | nindent 4 }}
+    rbac.authorization.k8s.io/aggregate-to-view: "true"
+rules:
+  - apiGroups: [superbox.1mindlabs.org]
+    resources: [boxpolicies, boxreports]
+    verbs: [get, list, watch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: superboxd
+  namespace: {{ .Release.Namespace }}
+  labels: {{- include "superbox.labels" . | nindent 4 }}
+rules:
+  - apiGroups: [coordination.k8s.io]
+    resources: [leases]
+    verbs: [create]
+  - apiGroups: [coordination.k8s.io]
+    resources: [leases]
+    resourceNames: [superboxd]
+    verbs: [get, update]
+  - apiGroups: [""]
+    resources: [secrets]
+    verbs: [create]
+  - apiGroups: [""]
+    resources: [secrets]
+    resourceNames: [superboxd-keys]
+    verbs: [get, update]
+  # Leader election writes events of the older kind.
+  - apiGroups: [""]
+    resources: [events]
+    verbs: [create, patch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: superboxd
+  namespace: {{ .Release.Namespace }}
+  labels: {{- include "superbox.labels" . | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: superboxd
+subjects:
+  - kind: ServiceAccount
+    name: superboxd
+    namespace: {{ .Release.Namespace }}
+---
+# Tokens rest on signed evidence, not on this policy, which keeps others from putting an old report back.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: superbox-reports
+  labels: {{- include "superbox.labels" . | nindent 4 }}
+spec:
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [superbox.1mindlabs.org]
+        apiVersions: ["*"]
+        operations: [CREATE, UPDATE]
+        resources: [boxreports]
+  validations:
+    # Kubernetes itself has to be able to change the metadata, such as an owner.
+    - expression: >-
+        request.userInfo.username == "system:serviceaccount:{{ .Release.Namespace }}:superboxd" ||
+        request.operation == "UPDATE" && object.report == oldObject.report &&
+        object.expiresAt == oldObject.expiresAt && object.evidence == oldObject.evidence
+      message: Only superboxd writes BoxReports.
+      reason: Forbidden
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: superbox-reports
+  labels: {{- include "superbox.labels" . | nindent 4 }}
+spec:
+  policyName: superbox-reports
+  validationActions: [Deny]
+{{- range .Values.namespaces }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: superboxd-boxes
+  namespace: {{ . }}
+  labels: {{- include "superbox.labels" $ | nindent 4 }}
+rules:
+  - apiGroups: [""]
+    resources: [pods]
+    verbs: [get, list, watch{{ if $.Values.allowDelete }}, delete{{ end }}]
+  - apiGroups: [""]
+    resources: [pods/status]
+    verbs: [patch]
+  - apiGroups: [""]
+    resources: [pods/ephemeralcontainers]
+    verbs: [update]
+  # The WebSocket request needs get, and from Kubernetes 1.35 also create.
+  - apiGroups: [""]
+    resources: [pods/exec]
+    verbs: [create, get]
+  - apiGroups: [networking.k8s.io]
+    resources: [networkpolicies]
+    verbs: [get, list, watch]
+  - apiGroups: [superbox.1mindlabs.org]
+    resources: [boxpolicies]
+    verbs: [get, list, watch]
+  - apiGroups: [superbox.1mindlabs.org]
+    resources: [boxpolicies/status]
+    verbs: [patch]
+  - apiGroups: [superbox.1mindlabs.org]
+    resources: [boxreports]
+    verbs: [get, list, watch, create, update, delete]
+  - apiGroups: [events.k8s.io]
+    resources: [events]
+    verbs: [create, patch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: superboxd-boxes
+  namespace: {{ . }}
+  labels: {{- include "superbox.labels" $ | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: superboxd-boxes
+subjects:
+  - kind: ServiceAccount
+    name: superboxd
+    namespace: {{ $.Release.Namespace }}
+{{- end }}

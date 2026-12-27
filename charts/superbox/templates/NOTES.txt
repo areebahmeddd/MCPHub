@@ -1,0 +1,16 @@
+superbox is testing pods in: {{ join ", " .Values.namespaces }}
+
+Nothing is tested until a BoxPolicy selects it. This one only reports:
+
+  apiVersion: superbox.1mindlabs.org/v1alpha1
+  kind: BoxPolicy
+  metadata:
+    name: agents
+    namespace: {{ first .Values.namespaces }}
+  spec:
+    podSelector: {}
+    require: [network]
+
+Then look at the result:
+
+  kubectl get boxreports -n {{ first .Values.namespaces }}

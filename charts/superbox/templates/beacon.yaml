@@ -1,0 +1,72 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: superbox-beacon
+  namespace: {{ .Release.Namespace }}
+  labels: {{- include "superbox.labels" . | nindent 4 }}
+spec:
+  selector: {{- include "superbox.beaconSelector" . | nindent 4 }}
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: superbox-beacon
+  namespace: {{ .Release.Namespace }}
+  labels: {{- include "superbox.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicas }}
+  selector:
+    matchLabels: {{- include "superbox.beaconSelector" . | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- merge (include "superbox.beaconSelector" . | fromYaml) .Values.podLabels | toYaml | nindent 8 }}
+      {{- with .Values.podAnnotations }}
+      annotations: {{- toYaml . | nindent 8 }}
+      {{- end }}
+    spec:
+      {{- include "superbox.scheduling" . | nindent 6 }}
+      automountServiceAccountToken: false
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels: {{- include "superbox.beaconSelector" . | nindent 14 }}
+      containers:
+        - name: beacon
+          image: {{ include "superbox.image" (list . .Values.image.probe) }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args: [beacon]
+          ports:
+            - name: http
+              containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: http
+          resources:
+            requests:
+              cpu: 5m
+              memory: 16Mi
+            limits:
+              memory: 32Mi
+          securityContext: {{- include "superbox.containerSecurity" . | nindent 12 }}
+---
+# If this namespace kept boxes out, a box with no wall of its own would look closed.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: superbox-beacon
+  namespace: {{ .Release.Namespace }}
+  labels: {{- include "superbox.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels: {{- include "superbox.beaconSelector" . | nindent 6 }}
+  policyTypes: [Ingress]
+  ingress:
+    - ports:
+        - port: http
