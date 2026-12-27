@@ -84,7 +84,7 @@ images_in() { grep -oE 'image: *"?[^"@ ]+' | sed -E 's/image: *"?//' | sort -u; 
 
 case $cni in
   calico)
-    curl -fsSL -o "$work/calico.yaml" "https://raw.githubusercontent.com/projectcalico/calico/$calico_version/manifests/calico.yaml"
+    curl -fsSL --retry 5 -o "$work/calico.yaml" "https://raw.githubusercontent.com/projectcalico/calico/$calico_version/manifests/calico.yaml"
     preload $(images_in <"$work/calico.yaml")
     kubectl apply --server-side -f "$work/calico.yaml" >/dev/null
     ;;
