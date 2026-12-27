@@ -28,8 +28,8 @@ import { LINKS, VERSION } from "@/lib/site";
         <Command label="X-ray a container" code="superbox xray my-agent" />
       </div>
       <p class="mt-5 leading-relaxed text-dim">
-        For a pod, use <code>superbox xray pod/my-agent</code>. It needs
-        nothing installed in the cluster.
+        For a pod, use <code>superbox xray pod/my-agent</code>. It needs nothing
+        installed in the cluster.
       </p>
       <p class="mt-4">
         <Link class="link" href={LINKS.reference}>
@@ -51,7 +51,10 @@ import { LINKS, VERSION } from "@/lib/site";
       <p class="mt-4 leading-relaxed text-dim">You need:</p>
       <ul class="mt-1 list-disc space-y-1 pl-5 leading-relaxed text-dim">
         <li>Kubernetes 1.33 or later</li>
-        <li>A network plugin that enforces policies (for example, Calico or Cilium)</li>
+        <li>
+          A network plugin that enforces policies (for example, Calico or
+          Cilium)
+        </li>
         <li>A TLS certificate, from cert-manager or your own</li>
       </ul>
       <div class="mt-5">
