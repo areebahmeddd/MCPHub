@@ -1,0 +1,28 @@
+version: 2
+
+project_name: superbox
+
+builds:
+  - main: ./cmd/superbox
+    env: [CGO_ENABLED=0]
+    goos: [linux, darwin, windows]
+    goarch: [amd64, arm64]
+    flags: [-trimpath]
+    ldflags: -s -w -X github.com/areebahmeddd/superbox/internal/version.release={{ .Version }}
+
+archives:
+  - formats: [tar.gz]
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+
+sboms:
+  - artifacts: archive
+
+release:
+  draft: true
+  replace_existing_draft: true
+  prerelease: auto
+
+checksum:
+  name_template: checksums.txt
