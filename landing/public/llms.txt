@@ -1,0 +1,31 @@
+# superbox
+
+> superbox is a free, open-source tool that tests the sandbox an AI agent runs in. It tries to get out from inside the running box, tries the same from outside at the same moment, and gives each of four walls a verdict. In Kubernetes it also issues short-lived tokens that say what was proved, so that a resource can demand proof before it lets the agent in.
+
+It works with Docker, Podman and Kubernetes 1.33 or later. The command-line tool runs on Linux, macOS and Windows. The license is Apache 2.0.
+
+- **Walls:** network (every way out that was tried is closed, except those the policy allows), kernel (the box runs on a kernel of its own, gVisor or a VM), files (no path of the host is mounted) and keys (no credential that superbox can recognize was handed to the box).
+- **Verdicts:** `proved`, `broken` if the wall was seen open, `unproved` if superbox cannot tell. Only `proved` counts.
+- **Test a container:** `superbox xray my-agent`. In CI, `--require network,files,keys` exits with code 2 if one of those walls is not proved.
+- **Test a pod:** `superbox xray pod/my-agent -n agents`. Nothing needs to be installed in the cluster.
+- **Tokens:** an ES384 JWT that lasts at most 5 minutes. The Kubernetes API, MCP servers behind agentgateway, OpenBao and other products that check JWT claims and accept ES384 can use it with rules they already support. Tokens need Kubernetes.
+- **Open standards:** OAuth 2.0 Token Exchange (RFC 8693), JWT assertions (RFC 7523), SPIFFE, Entity Attestation Tokens (RFC 9711), in-toto and DSSE.
+- **Limits:** superbox tries a fixed list of ways out, trusts the cluster it runs in, and does not judge whether an allowed action is wise. It tests sandboxes and does not build them.
+
+## Start
+
+- [README](https://github.com/areebahmeddd/superbox/blob/main/README.md): installation, first X-ray, cluster setup and supported platforms
+- [Examples](https://github.com/areebahmeddd/superbox/blob/main/examples/README.md): rules for the Kubernetes API, agentgateway, OpenBao and OpenShell
+- [Rollout](https://github.com/areebahmeddd/superbox/blob/main/docs/guide/ROLLOUT.md): from Audit to Enforce
+
+## Reference
+
+- [Reference](https://github.com/areebahmeddd/superbox/blob/main/docs/guide/REFERENCE.md): commands, network checks and BoxPolicy fields
+- [Operations](https://github.com/areebahmeddd/superbox/blob/main/docs/guide/OPERATIONS.md): production setup, upkeep and troubleshooting
+- [Architecture](https://github.com/areebahmeddd/superbox/blob/main/docs/spec/ARCHITECTURE.md): how a round, the evidence and the token work
+- [Threat model](https://github.com/areebahmeddd/superbox/blob/main/docs/spec/THREAT-MODEL.md): what `proved` rests on, and what superbox does not protect against
+
+## Optional
+
+- [Whitepaper](https://areeb.dev/superbox-whitepaper.pdf): the full design and its evaluation
+- [Changelog](https://github.com/areebahmeddd/superbox/blob/main/CHANGELOG.md): what changed in each release

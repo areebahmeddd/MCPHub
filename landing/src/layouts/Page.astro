@@ -1,0 +1,128 @@
+---
+import geist from "@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?url";
+import pixel from "@fontsource/geist-pixel/files/geist-pixel-latin-400-normal.woff2?url";
+import Footer from "@/components/Footer.astro";
+import Header from "@/components/Header.astro";
+import { DESCRIPTION, LINKS, REPO, TITLE, VERSION } from "@/lib/site";
+import "@/styles/global.css";
+
+interface Props {
+  title?: string;
+  indexed?: boolean;
+}
+
+const { title = TITLE, indexed = true } = Astro.props;
+const url = new URL(Astro.url.pathname, Astro.site).href;
+const image = new URL("/og.png", Astro.site).href;
+
+const site = Astro.site!.href;
+const author = {
+  "@type": "Person",
+  "@id": `${LINKS.author}/#person`,
+  name: "Areeb Ahmed",
+  url: LINKS.author,
+};
+const schema = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": `${site}#website`,
+      name: "superbox",
+      url: site,
+      inLanguage: "en",
+      publisher: { "@id": author["@id"] },
+    },
+    {
+      "@type": "SoftwareApplication",
+      "@id": `${site}#software`,
+      name: "superbox",
+      url: site,
+      description: DESCRIPTION,
+      applicationCategory: "SecurityApplication",
+      operatingSystem: "Linux, macOS, Windows",
+      softwareVersion: VERSION,
+      downloadUrl: LINKS.releases,
+      license: "https://www.apache.org/licenses/LICENSE-2.0",
+      sameAs: REPO,
+      offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+      author: { "@id": author["@id"] },
+    },
+    author,
+  ],
+};
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta
+      name="theme-color"
+      data-for="light"
+      media="(prefers-color-scheme: light)"
+      content="#ffffff"
+    />
+    <meta
+      name="theme-color"
+      data-for="dark"
+      media="(prefers-color-scheme: dark)"
+      content="#0a0d15"
+    />
+    <script is:inline src="/theme.js"></script>
+    <link rel="preload" href={pixel} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={geist} as="font" type="font/woff2" crossorigin />
+    <title>{title}</title>
+    <meta name="description" content={DESCRIPTION} />
+    {indexed ? (
+      <link rel="canonical" href={url} />
+    ) : (
+      <meta name="robots" content="noindex" />
+    )}
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="superbox" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={DESCRIPTION} />
+    <meta property="og:url" content={url} />
+    <meta property="og:image" content={image} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Proof that your AI agent's sandbox holds. A box with three closed walls and one that leaks."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script
+      is:inline
+      type="application/ld+json"
+      set:html={JSON.stringify(schema)}
+    />
+  </head>
+  <body class="bg-paper font-sans text-ink sm:px-6">
+    <a
+      class="sr-only z-10 rounded-md bg-ink px-4 py-3 text-paper focus:not-sr-only focus:absolute focus:top-3 focus:left-3"
+      href="#content"
+    >
+      Skip to content
+    </a>
+    <div class="frame">
+      <Header />
+      <main>
+        <slot />
+      </main>
+      <Footer />
+    </div>
+    <p class="sr-only" role="status" data-copy-status></p>
+    <p id="new-tab" hidden>
+      Opens in a new tab
+    </p>
+    <script>
+      import "@/scripts/page";
+    </script>
+  </body>
+</html>

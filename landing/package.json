@@ -1,0 +1,50 @@
+{
+  "name": "superbox-landing",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Landing page for superbox, which tests the sandbox an AI agent runs in.",
+  "keywords": [
+    "superbox",
+    "sandbox",
+    "ai-agents",
+    "zero-trust",
+    "kubernetes",
+    "docker",
+    "mcp"
+  ],
+  "homepage": "https://superbox.1mindlabs.org",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/areebahmeddd/superbox",
+    "directory": "landing"
+  },
+  "license": "Apache-2.0",
+  "author": "Areeb Ahmed <hi@areeb.dev>",
+  "type": "module",
+  "engines": {
+    "node": ">=22.23.4"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "npm run typecheck && astro build",
+    "start": "astro preview",
+    "typecheck": "astro check",
+    "format": "prettier --write . --ignore-path ../.gitignore",
+    "format:check": "prettier --check . --ignore-path ../.gitignore"
+  },
+  "dependencies": {
+    "@fontsource-variable/geist": "^6.0.1",
+    "@fontsource-variable/geist-mono": "^6.0.1",
+    "@fontsource/geist-pixel": "^6.0.0",
+    "@lucide/astro": "^1.96.0",
+    "astro": "^7.5.3",
+    "simple-icons": "^16.42.0"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@tailwindcss/vite": "^4.3.5",
+    "prettier": "^3.10.3",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^6.0.3"
+  }
+}

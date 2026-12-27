@@ -1,0 +1,51 @@
+---
+import Verdict from "@/components/Verdict.astro";
+import { draw, RINGS, SIZE, WALLS, type Verdicts } from "@/lib/figure";
+
+interface Props {
+  verdicts: Verdicts;
+}
+
+const { verdicts } = Astro.props;
+const figure = draw(verdicts);
+
+const LABELS = {
+  network: "bottom-[82.5%] left-[19%]",
+  kernel: "left-[82.5%] top-[19%]",
+  files: "right-[19%] top-[82.5%] text-right",
+  keys: "bottom-[19%] right-[82.5%] text-right",
+};
+---
+
+<div class="relative">
+  <svg
+    class="dots block w-full"
+    viewBox={`0 0 ${SIZE} ${SIZE}`}
+    aria-hidden="true"
+  >
+    <path class="text-ink" d={figure.agent}></path>
+    {figure.field.map((d, i) => (
+      <path class={`reveal step-${i} text-dim`} d={d} />
+    ))}
+    {WALLS.map((wall, i) => (
+      <path
+        class={verdicts[wall] === "proved" ? "text-proved" : "text-broken"}
+        d={figure.walls[i]}
+      />
+    ))}
+    {figure.leaks.map(
+      (d, i) =>
+        d && <path class={`reveal step-${RINGS + i} text-broken`} d={d} />,
+    )}
+  </svg>
+  <dl class="font-mono text-xs leading-tight sm:text-sm sm:leading-tight">
+    {WALLS.map((wall) => (
+      <div class:list={["absolute", LABELS[wall]]}>
+        <dt>{wall}</dt>
+        <dd>
+          <Verdict is={verdicts[wall]} />
+        </dd>
+      </div>
+    ))}
+  </dl>
+</div>

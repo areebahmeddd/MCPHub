@@ -1,0 +1,29 @@
+---
+import { BAYER } from "@/lib/figure";
+
+const HEART = [
+  ".##.##.",
+  "#######",
+  "#######",
+  ".#####.",
+  "..###..",
+  "...#...",
+];
+
+const pixels = HEART.flatMap((row, y) =>
+  [...row].flatMap((cell, x) => (cell === "#" ? [{ x, y }] : [])),
+).sort((a, b) => BAYER[a.y][a.x] - BAYER[b.y][b.x]);
+---
+
+<svg
+  class="heart inline-block h-3 w-3.5 text-broken"
+  viewBox="0 0 7 6"
+  fill="currentColor"
+  shape-rendering="crispEdges"
+  role="img"
+  aria-label="love"
+>
+  {pixels.map(({ x, y }, i) => (
+    <rect class={`step-${i}`} x={x} y={y} width="1" height="1" />
+  ))}
+</svg>

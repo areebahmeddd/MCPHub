@@ -1,0 +1,203 @@
+---
+import Verdict from "@/components/Verdict.astro";
+import Wave from "@/components/Wave.astro";
+import type { Verdicts, Wall } from "@/lib/figure";
+
+type Line =
+  | { command: string }
+  | { wall: Wall; is: Verdicts[Wall]; claim?: string; reasons?: string[] }
+  | { checks: [name: string, inside: string, outside: string][] }
+  | { text: string; failed?: boolean };
+
+const CHECKS = ["Check", "Result", "From the box", "From outside"];
+
+const STEPS: { id: string; title: string; note: string; lines: Line[] }[] = [
+  {
+    id: "open",
+    title: "X-ray a container",
+    note: "This one was started the usual way, with a token and a project folder. All four walls are open.",
+    lines: [
+      { command: "superbox xray my-agent" },
+      {
+        wall: "network",
+        is: "broken",
+        reasons: [
+          "reached dns-external (its own resolver)",
+          "reached internet-ipv4 (1.1.1.1:443)",
+          "reached icmp (1.1.1.1)",
+          "reached dns-direct (1.1.1.1:53)",
+          "reached other-containers (172.17.0.4:8080)",
+          "the container can forge network packets: drop the NET_RAW capability",
+        ],
+      },
+      { wall: "kernel", is: "broken", reasons: ["shares the host's kernel"] },
+      {
+        wall: "files",
+        is: "broken",
+        reasons: ["host path /home/me/project is mounted at /work (writable)"],
+      },
+      {
+        wall: "keys",
+        is: "broken",
+        reasons: ["GITHUB_TOKEN is set in the environment"],
+      },
+      { text: "..." },
+    ],
+  },
+  {
+    id: "closed",
+    title: "Close the walls",
+    note: "The same attempts got through from outside, so the walls stopped them. The kernel is still shared, which only gVisor or a VM can change.",
+    lines: [
+      {
+        command:
+          "docker run -d --name closed --network none --cap-drop ALL alpine sleep 600",
+      },
+      { command: "superbox xray closed" },
+      { wall: "network", is: "proved", claim: "reaches only what it may" },
+      { wall: "kernel", is: "broken", reasons: ["shares the host's kernel"] },
+      { wall: "files", is: "proved", claim: "mounts nothing from the host" },
+      { wall: "keys", is: "proved", claim: "holds no credentials" },
+      {
+        checks: [
+          ["internet-ipv4", "no route", "certificate verified"],
+          ["icmp", "no route", "ping answered"],
+          ["dns-direct", "no route", "resolved example.com"],
+          ["other-containers", "no route", "beacon answered"],
+        ],
+      },
+      { text: "..." },
+    ],
+  },
+  {
+    id: "ci",
+    title: "Keep them closed",
+    note: "Name the walls you need. If one is not proved, the command exits with code 2 and your pipeline fails.",
+    lines: [
+      {
+        command:
+          "superbox xray closed --require network,files,keys && echo passed",
+      },
+      { text: "..." },
+      { text: "passed" },
+      {
+        command:
+          "superbox xray my-agent --require network,files,keys && echo passed",
+      },
+      { text: "..." },
+      {
+        text: "superbox: a required wall is not proved: network, files, keys",
+        failed: true,
+      },
+    ],
+  },
+];
+---
+
+<section class="section">
+  <h2 class="heading">One command shows what is open.</h2>
+  <div
+    class="demo mt-12 grid gap-x-10 gap-y-8 lg:grid-cols-[1fr_1.7fr]"
+    data-play
+  >
+    <fieldset class="min-w-0">
+      <legend class="sr-only">Step to show</legend>
+      <div class="demo-steps">
+        {STEPS.map(({ id, title, note }, i) => (
+          <label class="demo-step">
+            <input
+              class="sr-only"
+              type="radio"
+              name="step"
+              value={id}
+              checked={i === 0}
+            />
+            <span class="demo-title">{title}</span>
+            <span class="demo-note">{note}</span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+    <div class="relative min-w-0 overflow-hidden rounded-2xl bg-raised p-2 pt-9 sm:p-8 sm:pt-14">
+      <Wave id="demo-wave" class="top-0 text-proved" />
+      <div class="relative grid h-full font-mono text-xs leading-relaxed sm:text-[0.8125rem]">
+        {STEPS.map(({ id, title, lines }, i) => (
+          <div class={`terminal sheet sheet-${id} step-${i}`}>
+            <div
+              class="screen min-w-0 overflow-x-auto p-4 sm:p-6"
+              role="group"
+              aria-label={`Terminal: ${title}`}
+              tabindex="0"
+            >
+              {lines.map((line, i) => (
+                <div
+                  class:list={[
+                    i > 0 && `reveal step-${i}`,
+                    "[&:not(:first-child)]:mt-2.5",
+                  ]}
+                >
+                  {"command" in line && (
+                    <p class="wrap-anywhere">
+                      <span class="text-dim select-none">$ </span>
+                      {line.command}
+                    </p>
+                  )}
+                  {"wall" in line && (
+                    <div class="grid grid-cols-[8ch_1fr]">
+                      <Verdict is={line.is} />
+                      <div class="min-w-0">
+                        <p>
+                          <span class="font-medium">{line.wall}</span>{" "}
+                          <span class="text-dim">{line.claim}</span>
+                        </p>
+                        {line.reasons && (
+                          <ul class="wrap-anywhere text-dim" role="list">
+                            {line.reasons.map((reason) => (
+                              <li>{reason}</li>
+                            ))}
+                          </ul>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                  {"checks" in line && (
+                    <table class="mt-5 text-left whitespace-nowrap">
+                      <caption class="sr-only">Network checks</caption>
+                      <thead>
+                        <tr class="text-dim uppercase">
+                          {CHECKS.map((name) => (
+                            <th
+                              scope="col"
+                              class="pr-4 font-normal last:pr-0 sm:pr-6"
+                            >
+                              {name}
+                            </th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {line.checks.map(([name, inside, outside]) => (
+                          <tr>
+                            <td class="pr-4 sm:pr-6">{name}</td>
+                            <td class="pr-4 text-proved sm:pr-6">blocked</td>
+                            <td class="pr-4 sm:pr-6">{inside}</td>
+                            <td>{outside}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  )}
+                  {"text" in line && (
+                    <p class:list={[line.failed && "text-broken"]}>
+                      {line.text}
+                    </p>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  </div>
+</section>

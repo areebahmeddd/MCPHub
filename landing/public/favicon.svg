@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
+  <style>
+    path { fill: #1240e0 }
+    @media (prefers-color-scheme: dark) { path { fill: #8aa4ff } }
+  </style>
+  <path fill-rule="evenodd" d="M0 0h16v16H0zM2 2v12h12V2z" />
+  <path fill-rule="evenodd" d="M7 3h2v2h3v7H4V5h3zM5 7v2h2V7zM9 7v2h2V7z" />
+</svg>

@@ -1,0 +1,34 @@
+---
+import { WAVE, wave } from "@/lib/figure";
+
+interface Props {
+  id: string;
+  class: string;
+}
+
+const { id, class: className } = Astro.props;
+const ROWS = 64;
+const CELL = 6;
+---
+
+<svg
+  class:list={["dots absolute inset-x-0 w-full", className]}
+  height={ROWS * CELL}
+  aria-hidden="true"
+>
+  <defs>
+    <pattern
+      id={id}
+      width={WAVE * CELL}
+      height={ROWS * CELL}
+      patternUnits="userSpaceOnUse"
+    >
+      <path
+        d={wave(ROWS)}
+        stroke-width={4 / CELL}
+        transform={`scale(${CELL})`}
+      ></path>
+    </pattern>
+  </defs>
+  <rect width="100%" height="100%" fill={`url(#${id})`} stroke="none"></rect>
+</svg>

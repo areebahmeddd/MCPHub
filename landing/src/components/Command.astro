@@ -1,0 +1,33 @@
+---
+import Check from "@lucide/astro/icons/check";
+import Copy from "@lucide/astro/icons/copy";
+
+interface Props {
+  code: string;
+  label: string;
+}
+
+const { code, label } = Astro.props;
+---
+
+<div class="terminal flex items-start">
+  <pre
+    class="min-w-0 flex-1 overflow-x-auto py-3.5 pl-4 font-mono text-[0.8125rem] leading-relaxed tracking-tight"
+    tabindex="0"
+    role="group"
+    aria-label={label}
+  ><code>{code}</code></pre>
+  <button
+    type="button"
+    class="icon-button needs-script group m-0.5 rounded-md"
+    data-copy
+    aria-label={`Copy: ${label}`}
+  >
+    <Copy size={16} class="group-data-copied:hidden" aria-hidden="true" />
+    <Check
+      size={16}
+      class="hidden text-proved group-data-copied:block"
+      aria-hidden="true"
+    />
+  </button>
+</div>

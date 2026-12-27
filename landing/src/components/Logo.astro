@@ -1,0 +1,19 @@
+---
+import type { SimpleIcon } from "simple-icons";
+
+interface Props {
+  of: SimpleIcon;
+  class: string;
+}
+
+const { of: logo, class: className } = Astro.props;
+---
+
+<svg
+  class:list={["shrink-0", className]}
+  viewBox="0 0 24 24"
+  fill="currentColor"
+  aria-hidden="true"
+>
+  <path d={logo.path}></path>
+</svg>

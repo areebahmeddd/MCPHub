@@ -1,0 +1,545 @@
+@import "tailwindcss";
+@source inline("step-{0..26}");
+
+@font-face {
+  font-family: "Geist";
+  src: url("@fontsource-variable/geist/files/geist-latin-wght-normal.woff2")
+    format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Geist Mono";
+  src: url("@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2")
+    format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Geist Pixel";
+  src: url("@fontsource/geist-pixel/files/geist-pixel-latin-400-normal.woff2")
+    format("woff2");
+  font-display: swap;
+}
+
+@theme {
+  --font-sans: "Geist", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, Consolas, monospace;
+  --font-pixel: "Geist Pixel", "Geist", ui-sans-serif, system-ui, sans-serif;
+
+  --color-paper: light-dark(#ffffff, #0a0d15);
+  --color-raised: light-dark(#f4f6fb, #111624);
+  --color-ink: light-dark(#0b0d12, #eef1fb);
+  --color-dim: light-dark(#56607a, #9aa5c0);
+  --color-line: light-dark(#dfe4ee, #222a3f);
+  --color-control: light-dark(#818ba3, #67728f);
+  --color-proved: light-dark(#1240e0, #8aa4ff);
+  --color-unproved: light-dark(#8a5d00, #e3b341);
+  --color-broken: light-dark(#c8102e, #ff7a88);
+
+  --ease-settle: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@custom-variant dark {
+  :root[data-theme="dark"] & {
+    @slot;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) & {
+      @slot;
+    }
+  }
+}
+
+@layer base {
+  :root {
+    color-scheme: light dark;
+    scroll-padding-top: 1.5rem;
+    -webkit-font-smoothing: antialiased;
+
+    @media (prefers-reduced-motion: no-preference) {
+      scroll-behavior: smooth;
+    }
+  }
+
+  :root[data-theme="light"] {
+    color-scheme: light;
+  }
+
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  p,
+  li,
+  dd {
+    text-wrap: pretty;
+  }
+
+  :not(pre) > code {
+    color: var(--color-ink);
+    font-size: 0.875em;
+  }
+
+  :focus-visible,
+  :is(.segment, .demo-step):has(:focus-visible) {
+    outline: 2px solid var(--color-proved);
+    outline-offset: 3px;
+  }
+
+  ::selection {
+    background: var(--color-proved);
+    color: var(--color-paper);
+  }
+}
+
+@utility step-* {
+  --step: --value(integer);
+}
+
+@utility section {
+  border-top: 1px solid var(--color-line);
+  padding: clamp(3.5rem, 7vw, 6rem) var(--gutter);
+}
+
+@utility heading {
+  font-size: clamp(1.75rem, 3.4vw, 2.5rem);
+  font-weight: 500;
+  line-height: 1.12;
+  letter-spacing: -0.035em;
+}
+
+@utility lead {
+  max-width: 36rem;
+  color: var(--color-dim);
+  font-size: var(--text-lg);
+  line-height: 1.6;
+}
+
+@utility link {
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-decoration-color: var(--color-control);
+  text-underline-offset: 0.25em;
+  transition: text-decoration-color 150ms;
+
+  &:hover {
+    text-decoration-color: currentColor;
+  }
+}
+
+@layer components {
+  .frame {
+    --gutter: clamp(1.25rem, 4.5vw, 4rem);
+    position: relative;
+    max-width: 80rem;
+    margin-inline: auto;
+
+    @media (width >= 40rem) {
+      border-inline: 1px solid var(--color-line);
+
+      &::before,
+      &::after {
+        content: "";
+        position: absolute;
+        inset-block: 0;
+        width: 12px;
+        border-inline: 1px solid var(--color-line);
+        background: repeating-conic-gradient(
+            var(--color-line) 0 25%,
+            transparent 0 50%
+          )
+          0 0 / 6px 6px;
+      }
+
+      &::before {
+        right: 100%;
+      }
+
+      &::after {
+        left: 100%;
+      }
+    }
+  }
+
+  .key {
+    --face: var(--color-paper);
+    --edge: var(--color-control);
+    --lift: 3px;
+    border: 1px solid var(--edge);
+    border-radius: var(--radius-lg);
+    background: var(--face);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.16),
+      0 var(--lift) 0 var(--edge);
+  }
+
+  .button {
+    display: inline-flex;
+    min-height: 3rem;
+    align-items: center;
+    justify-content: center;
+    gap: 0.625rem;
+    padding-inline: 0.875rem;
+    font-weight: 500;
+    transition:
+      transform 120ms var(--ease-settle),
+      box-shadow 120ms var(--ease-settle),
+      background-color 150ms;
+
+    @media (width >= 40rem) {
+      padding-inline: 1.25rem;
+    }
+
+    svg {
+      transition: transform 200ms var(--ease-settle);
+    }
+
+    &:hover {
+      --face: var(--color-raised);
+
+      .lucide-arrow-right {
+        transform: translateX(3px);
+      }
+    }
+
+    &:active {
+      --lift: 0px;
+      transform: translateY(3px);
+    }
+  }
+
+  .button-primary {
+    --face: var(--color-proved);
+    --edge: color-mix(in oklab, var(--color-proved) 68%, black);
+    color: var(--color-paper);
+
+    &:hover {
+      --face: color-mix(in oklab, var(--color-proved) 90%, white);
+    }
+  }
+
+  .icon-button {
+    display: grid;
+    width: 2.75rem;
+    height: 2.75rem;
+    flex-shrink: 0;
+    place-items: center;
+    border-radius: var(--radius-lg);
+    color: var(--color-dim);
+    transition: color 150ms;
+
+    &:hover {
+      color: var(--color-ink);
+    }
+  }
+
+  .terminal {
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-lg);
+    background: var(--color-paper);
+    color: var(--color-ink);
+    color-scheme: dark;
+  }
+
+  .dots {
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: square;
+    stroke-width: 0.6;
+  }
+
+  .xray {
+    display: none;
+  }
+
+  .boxes:has([value="default"]:checked) .xray-default,
+  .boxes:has([value="contained"]:checked) .xray-contained,
+  .boxes:has([value="gvisor"]:checked) .xray-gvisor {
+    display: block;
+  }
+
+  .boxes,
+  .demo {
+    --active: 0;
+
+    &:has([value="contained"]:checked, [value="closed"]:checked) {
+      --active: 1;
+    }
+
+    &:has([value="gvisor"]:checked, [value="ci"]:checked) {
+      --active: 2;
+    }
+  }
+
+  .segments {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-xl);
+    background: var(--color-raised);
+    padding: 4px 4px 6px;
+  }
+
+  .thumb {
+    --lift: 2px;
+    position: absolute;
+    inset: 4px auto 6px 4px;
+    width: calc((100% - 8px) / 3);
+    transform: translateX(calc(var(--active) * 100%));
+    transition: transform 350ms var(--ease-settle);
+  }
+
+  .segment {
+    position: relative;
+    display: grid;
+    min-height: 2.75rem;
+    cursor: pointer;
+    place-items: center;
+    border-radius: var(--radius-lg);
+    color: var(--color-dim);
+    font-size: var(--text-sm);
+    font-weight: 500;
+    transition: color 150ms;
+
+    &:hover,
+    &:has(:checked) {
+      color: var(--color-ink);
+    }
+  }
+
+  .demo-steps {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    column-gap: 0.75rem;
+    padding-bottom: calc(4 * 1.625rem);
+
+    @media (width >= 40rem) {
+      padding-bottom: calc(2 * 1.625rem);
+    }
+
+    @media (width >= 64rem) {
+      height: 100%;
+      grid-template-columns: none;
+      grid-auto-rows: 1fr;
+      border-bottom: 1px solid var(--color-line);
+      padding-bottom: 0;
+    }
+  }
+
+  .demo-step {
+    cursor: pointer;
+  }
+
+  .demo-title {
+    position: relative;
+    display: block;
+    border-top: 1px solid var(--color-line);
+    padding-block: 0.875rem;
+    color: var(--color-dim);
+    font-weight: 500;
+    line-height: 1.3;
+    letter-spacing: -0.025em;
+    transition: color 150ms;
+
+    &::before {
+      content: "";
+      position: absolute;
+      inset: -1px 0 auto;
+      height: 2px;
+      background: var(--color-proved);
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform 500ms var(--ease-settle);
+    }
+
+    .demo-step:hover &,
+    :checked + & {
+      color: var(--color-ink);
+    }
+
+    :checked + &::before {
+      transform: none;
+    }
+
+    @media (width >= 64rem) {
+      padding-block: 1.25rem 0.375rem;
+      font-size: var(--text-lg);
+    }
+  }
+
+  .demo-note {
+    color: var(--color-dim);
+    line-height: 1.625;
+
+    @media (width < 64rem) {
+      position: absolute;
+      inset: auto 0 0;
+      min-height: 4lh;
+      visibility: hidden;
+
+      :checked ~ & {
+        visibility: visible;
+      }
+    }
+
+    @media (40rem <= width < 64rem) {
+      min-height: 2lh;
+    }
+
+    @media (width >= 64rem) {
+      display: block;
+      padding-bottom: 1.25rem;
+    }
+  }
+
+  .sheet {
+    --depth: calc(var(--active) - var(--step));
+    --below: max(var(--depth), 0);
+    --ahead: min(var(--depth), 0);
+    display: grid;
+    min-width: 0;
+    grid-area: 1 / 1;
+    background: color-mix(
+      in oklab,
+      var(--color-paper),
+      var(--color-control) calc(var(--below) * 20%)
+    );
+    opacity: calc(1 + var(--ahead));
+    pointer-events: none;
+    transform: translateY(
+        calc(var(--below) * -0.75rem + var(--ahead) * -2.5rem)
+      )
+      scale(calc(1 - var(--below) * 0.05));
+    transform-origin: top;
+    transition:
+      transform 550ms var(--ease-settle),
+      opacity 350ms;
+  }
+
+  .screen {
+    visibility: hidden;
+    opacity: 0;
+    transition:
+      opacity 250ms,
+      visibility 250ms;
+  }
+
+  .demo:has([value="open"]:checked) .sheet-open .screen,
+  .demo:has([value="closed"]:checked) .sheet-closed .screen,
+  .demo:has([value="ci"]:checked) .sheet-ci .screen {
+    visibility: visible;
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  @media (forced-colors: active) {
+    :is(.segment, .demo-step):has(:checked) {
+      outline: 2px solid SelectedItem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .sheet,
+    .screen,
+    .thumb,
+    .button,
+    .button svg,
+    .demo-title::before {
+      transition: none;
+    }
+  }
+}
+
+@media (scripting: none) {
+  .needs-script {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .xray .reveal {
+    --delay: calc(var(--step) * 90ms);
+    animation:
+      appear 200ms ease-out var(--delay) both,
+      ripple 1300ms ease-in-out calc(var(--delay) + 700ms) 2;
+  }
+
+  .demo:has([value="open"]:checked) .sheet-open .reveal,
+  .demo:has([value="closed"]:checked) .sheet-closed .reveal,
+  .demo:has([value="ci"]:checked) .sheet-ci .reveal {
+    animation: appear 200ms ease-out calc(300ms + var(--step) * 220ms) both;
+  }
+
+  .heart rect {
+    animation: fill 300ms calc(300ms + var(--step) * 80ms) both;
+  }
+
+  [data-waiting] :is(.reveal, .heart rect) {
+    animation-play-state: paused;
+  }
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-new(root) {
+  clip-path: inset(0);
+  animation: sweep-up 700ms var(--ease-in-out);
+}
+
+:root[data-theme="dark"]::view-transition-new(root) {
+  animation-name: sweep-down;
+}
+
+:root:active-view-transition {
+  *,
+  ::before,
+  ::after {
+    transition: none;
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes ripple {
+  40% {
+    opacity: 0.2;
+  }
+}
+
+@keyframes fill {
+  from {
+    fill: var(--color-line);
+  }
+}
+
+@keyframes sweep-down {
+  from {
+    clip-path: inset(0 0 100%);
+  }
+}
+
+@keyframes sweep-up {
+  from {
+    clip-path: inset(100% 0 0);
+  }
+}

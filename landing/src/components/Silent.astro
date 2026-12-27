@@ -1,0 +1,40 @@
+---
+import Intro from "@/components/Intro.astro";
+import Link from "@/components/Link.astro";
+import { LINKS } from "@/lib/site";
+
+const FINDINGS = [
+  {
+    what: "New pods start open",
+    text: "By default on Amazon EKS, a new pod under a deny-all policy can reach the internet for its first 2 to 3 seconds. The network plugin's strict mode prevents it.",
+  },
+  {
+    what: "Ping gets out",
+    text: "The policy controller built into k3s lets ping through a deny-all policy, and ping can carry data.",
+  },
+  {
+    what: "A dropped permission stays",
+    text: "If a pod drops CAP_NET_RAW instead of NET_RAW, containerd ignores it without an error. The pod can still forge network packets.",
+  },
+];
+---
+
+<section class="section">
+  <Intro title="Sandboxes fail silently.">
+    Kubernetes accepts a network policy even if the installed network plugin
+    never enforces it. Everything keeps working, so nobody notices. Our tests
+    found these three gaps, and no cluster reported them. The{" "}
+    <Link class="link" href={LINKS.whitepaper}>
+      whitepaper
+    </Link>{" "}
+    describes what else we found.
+  </Intro>
+  <ul class="mt-12 grid gap-x-10 gap-y-8 md:grid-cols-3" role="list">
+    {FINDINGS.map(({ what, text }) => (
+      <li class="border-t border-ink pt-5">
+        <h3 class="text-lg font-medium tracking-tight">{what}</h3>
+        <p class="mt-2 leading-relaxed text-dim">{text}</p>
+      </li>
+    ))}
+  </ul>
+</section>

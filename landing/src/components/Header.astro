@@ -1,0 +1,53 @@
+---
+import Moon from "@lucide/astro/icons/moon";
+import Sun from "@lucide/astro/icons/sun";
+import { siGithub } from "simple-icons";
+import Link from "@/components/Link.astro";
+import Logo from "@/components/Logo.astro";
+import Mark from "@/components/Mark.astro";
+import { LINKS, REPO } from "@/lib/site";
+
+const NAV = [
+  { label: "How it works", href: "/#how", wide: true },
+  { label: "Examples", href: LINKS.examples, wide: true },
+  { label: "Docs", href: LINKS.docs },
+];
+---
+
+<header class="flex h-18 items-center justify-between gap-2 px-(--gutter) sm:grid sm:grid-cols-[1fr_auto_1fr]">
+  <a
+    href="/"
+    class="-ml-1 flex min-h-11 items-center gap-2.5 justify-self-start px-1 font-pixel text-xl"
+    aria-label="superbox, home"
+  >
+    <Mark class="size-6 text-proved" />
+    superbox
+  </a>
+  <nav aria-label="Main" class="ml-auto sm:ml-0">
+    <ul class="flex gap-1">
+      {NAV.map(({ label, href, wide }) => (
+        <li class:list={[wide && "hidden sm:block"]}>
+          <Link
+            class="flex min-h-11 items-center px-3 text-dim transition-colors hover:text-ink"
+            href={href}
+          >
+            {label}
+          </Link>
+        </li>
+      ))}
+    </ul>
+  </nav>
+  <div class="-mr-3 flex items-center gap-1 justify-self-end">
+    <button type="button" class="icon-button needs-script" data-theme-toggle>
+      <Moon size={18} class="dark:hidden" aria-hidden="true" />
+      <Sun size={18} class="hidden dark:block" aria-hidden="true" />
+      <span class="sr-only">
+        Switch to <span class="dark:hidden">dark</span>
+        <span class="hidden dark:inline">light</span> theme
+      </span>
+    </button>
+    <Link class="icon-button" href={REPO} aria-label="superbox on GitHub">
+      <Logo of={siGithub} class="size-5" />
+    </Link>
+  </div>
+</header>

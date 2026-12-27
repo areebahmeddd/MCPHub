@@ -1,0 +1,124 @@
+---
+import Intro from "@/components/Intro.astro";
+import Link from "@/components/Link.astro";
+import Verdict from "@/components/Verdict.astro";
+import { WALLS } from "@/lib/figure";
+import { LINKS } from "@/lib/site";
+
+const ROWS = {
+  network: {
+    proved:
+      "Every way out that was tried is closed, except those your policy allows.",
+    how: "real connection attempts to the internet, the Kubernetes API, other pods and addresses you add",
+  },
+  kernel: {
+    proved:
+      "The box has a kernel of its own (gVisor or a VM), and no setting reaches past it.",
+    how: "the kernel's boot ID and version, and the box's settings",
+  },
+  files: {
+    proved: "Nothing from the host is mounted.",
+    how: "the box's settings",
+  },
+  keys: {
+    proved: "The box was given no credential that superbox can recognize.",
+    how: "the box's settings",
+  },
+};
+
+const SIDES = [
+  "M0 0h12v2.5H0z",
+  "M9.5 0H12v12H9.5z",
+  "M0 9.5h12V12H0z",
+  "M0 0h2.5v12H0z",
+];
+
+const READINGS = [
+  { inside: "got out", outside: "any", result: "leaked", color: "text-broken" },
+  {
+    inside: "stopped",
+    outside: "got through",
+    result: "blocked",
+    color: "text-proved",
+  },
+  {
+    inside: "stopped",
+    outside: "stopped",
+    result: "inconclusive",
+    color: "text-unproved",
+  },
+];
+---
+
+<section id="how" class="section">
+  <Intro title="Four walls, one verdict each.">
+    Think of a sandbox as a box with four walls. A wall is{" "}
+    <Verdict is="proved" /> if it held, <Verdict is="broken" /> if it was seen
+    open, or <Verdict is="unproved" /> if superbox cannot tell. Only{" "}
+    <Verdict is="proved" /> counts.
+  </Intro>
+  <dl class="mt-12 border-b border-line">
+    {WALLS.map((wall, i) => (
+      <div class="grid gap-x-10 gap-y-3 border-t border-line py-6 md:grid-cols-[9rem_1.2fr_1fr] md:items-baseline">
+        <dt class="flex items-center gap-3 font-mono font-medium">
+          <svg class="size-5" viewBox="0 0 12 12" aria-hidden="true">
+            <path
+              class="fill-line"
+              fill-rule="evenodd"
+              d="M0 0h12v12H0zM2.5 2.5v7h7v-7z"
+            />
+            <path class="fill-proved" d={SIDES[i]} />
+          </svg>
+          {wall}
+        </dt>
+        <dd class="text-lg leading-relaxed">{ROWS[wall].proved}</dd>
+        <dd class="leading-relaxed text-dim">
+          <span class="text-ink">Checked by:</span> {ROWS[wall].how}
+        </dd>
+      </div>
+    ))}
+  </dl>
+  <div class="mt-16 grid items-center gap-x-10 gap-y-8 lg:grid-cols-2">
+    <div>
+      <h3 class="text-2xl font-medium tracking-tight">
+        A failed attempt proves nothing by itself.
+      </h3>
+      <p class="mt-4 max-w-[34rem] leading-relaxed text-dim">
+        The wall may have stopped it, or the internet may be down. So superbox
+        makes every attempt twice at the same moment: one probe tries from the
+        network of the running box, and another from outside. The box needs no
+        restart, and the agent cannot talk to the probe.
+      </p>
+      <p class="mt-4">
+        <Link class="link" href={LINKS.networkChecks}>
+          Every network check
+        </Link>
+      </p>
+    </div>
+    <div class="rounded-2xl border border-line bg-raised px-5 py-2 sm:px-7">
+      <table class="w-full text-left font-mono text-[0.8125rem] sm:text-sm">
+        <caption class="sr-only">
+          How superbox reads one connection attempt
+        </caption>
+        <thead>
+          <tr class="text-dim">
+            {["Inside", "Outside", "Result"].map((name) => (
+              <th scope="col" class="py-4 pr-3 font-normal last:pr-0">
+                {name}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {READINGS.map(({ inside, outside, result, color }) => (
+            <tr class="border-t border-line">
+              <td class="py-4 pr-3">{inside}</td>
+              <td class="py-4 pr-3">{outside}</td>
+              <td class:list={["py-4 font-medium", color]}>{result}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>

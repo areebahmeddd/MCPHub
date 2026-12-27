@@ -1,0 +1,124 @@
+---
+import { siKubernetes, siModelcontextprotocol, siOpenbao } from "simple-icons";
+import Intro from "@/components/Intro.astro";
+import Link from "@/components/Link.astro";
+import Logo from "@/components/Logo.astro";
+import Wave from "@/components/Wave.astro";
+import { LINKS } from "@/lib/site";
+
+const RULES = [
+  {
+    name: "Kubernetes API",
+    logo: siKubernetes,
+    file: "kubernetes-api.yaml",
+    href: LINKS.kubernetesRule,
+    text: "Puts a box in a group if three walls are proved. Ordinary RBAC does the rest.",
+    code: `claims.box.network == 'proved' &&
+claims.box.files == 'proved' &&
+claims.box.keys == 'proved'
+  ? ['superbox:contained']
+  : ['superbox:unproved']`,
+  },
+  {
+    name: "MCP servers behind agentgateway",
+    logo: siModelcontextprotocol,
+    file: "agentgateway.yaml",
+    href: LINKS.agentgatewayRule,
+    text: "Offers write tools only to a box whose network wall is proved.",
+    code: `jwt.box.network == "proved"`,
+  },
+  {
+    name: "OpenBao",
+    logo: siOpenbao,
+    file: "openbao.sh",
+    href: LINKS.openbaoRule,
+    text: "Hands out a secret only if two walls are proved.",
+    code: `"bound_claims": {
+  "/box/network": "proved",
+  "/box/keys": "proved"
+}`,
+  },
+];
+---
+
+<section class="section">
+  <Intro title="Your systems can demand proof.">
+    Zero-trust access checks a device before it lets someone in. superbox brings
+    that check to an agent's sandbox. In Kubernetes, the agent exchanges its
+    identity for a signed token that says what was proved.
+  </Intro>
+  <div class="relative mt-12 overflow-hidden rounded-2xl bg-raised p-2 pt-8 sm:p-8 sm:pt-12 lg:p-12">
+    <Wave id="rules-wave" class="top-0 text-proved" />
+    <div class="relative grid overflow-hidden rounded-lg border border-line bg-paper lg:grid-cols-[1fr_1.25fr]">
+      <div class="min-w-0 border-b border-line p-5 sm:p-7 lg:border-r lg:border-b-0">
+        <h3 class="font-medium">What the token says</h3>
+        <p class="mt-1 leading-relaxed text-dim">
+          It lasts at most 5 minutes. A change to the pod or its network
+          policy ends the proof behind it.
+        </p>
+        <pre
+          class="mt-4 overflow-x-auto font-mono text-[0.8125rem] leading-[1.75]"
+          tabindex="0"
+          role="group"
+          aria-label="Main claims of a token"
+        ><code>{`{
+  "sub": "system:serviceaccount:agents:agent",
+  "aud": "production",
+  "box": {
+    "network": `}<span class="text-proved">"proved"</span>{`,
+    "kernel": `}<span class="text-broken">"broken"</span>{`,
+    "files": `}<span class="text-proved">"proved"</span>{`,
+    "keys": `}<span class="text-proved">"proved"</span>{`
+  },
+  "kubernetes": {
+    "namespace": "agents",
+    "pod": "contained"
+  }
+}`}</code></pre>
+      </div>
+      <ul class="min-w-0 divide-y divide-line" role="list">
+        {RULES.map(({ name, logo, file, href, text, code }) => (
+          <li class="p-5 sm:p-7">
+            <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
+              <h3 class="flex items-center gap-2.5 font-medium">
+                <Logo of={logo} class="size-5" />
+                {name}
+              </h3>
+              <Link
+                class="font-mono text-[0.8125rem] leading-6 link"
+                href={href}
+              >
+                {file}
+              </Link>
+            </div>
+            <p class="mt-1 leading-relaxed text-dim">{text}</p>
+            <pre
+              class="mt-3 overflow-x-auto font-mono text-[0.8125rem] leading-[1.75]"
+              tabindex="0"
+              role="group"
+              aria-label={`Rule for ${name}`}
+            ><code>{code}</code></pre>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </div>
+  <div class="mt-8 grid gap-x-10 gap-y-6 lg:grid-cols-2">
+    <p class="leading-relaxed text-dim">
+      These rules are shortened. The{" "}
+      <Link class="link" href={LINKS.examples}>
+        examples
+      </Link>{" "}
+      show the full setup. Once a rule works, remove the agent's old credential.
+      Until then, nothing is enforced.
+    </p>
+    <p class="leading-relaxed text-dim">
+      Istio, Envoy Gateway and other products can use the same rules if they
+      check JWT claims and accept ES384. With OpenShell,{" "}
+      <Link class="link" href={LINKS.openshell}>
+        the supervisor fetches the token
+      </Link>
+      , so the agent never holds it.
+    </p>
+  </div>
+</section>

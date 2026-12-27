@@ -1,0 +1,94 @@
+---
+import Heart from "@/components/Heart.astro";
+import Link from "@/components/Link.astro";
+import Wave from "@/components/Wave.astro";
+import { LINKS, REPO } from "@/lib/site";
+
+const COLUMNS = [
+  {
+    name: "Learn",
+    links: [
+      { label: "Whitepaper", href: LINKS.whitepaper },
+      { label: "Architecture", href: LINKS.architecture },
+      { label: "Threat model", href: LINKS.threatModel },
+      { label: "Examples", href: LINKS.examples },
+    ],
+  },
+  {
+    name: "Use",
+    links: [
+      { label: "Releases", href: LINKS.releases },
+      { label: "Rollout", href: LINKS.rollout },
+      { label: "Operations", href: LINKS.operations },
+      { label: "Reference", href: LINKS.reference },
+    ],
+  },
+  {
+    name: "Project",
+    links: [
+      { label: "GitHub", href: REPO },
+      { label: "Contributing", href: LINKS.contributing },
+      { label: "Security", href: LINKS.security },
+      { label: "Sponsor", href: LINKS.sponsor },
+    ],
+  },
+];
+---
+
+<footer class="border-t border-line px-(--gutter) pt-14">
+  <div class="grid gap-x-10 gap-y-12 lg:grid-cols-2">
+    <p class="text-2xl leading-snug font-medium tracking-tight">
+      Test the sandbox.
+      <br />
+      Then trust it.
+    </p>
+    <nav
+      aria-label="Footer"
+      class="grid grid-cols-[repeat(auto-fit,minmax(6rem,1fr))] gap-x-4 gap-y-10"
+    >
+      {COLUMNS.map(({ name, links }) => (
+        <div>
+          <h2 class="text-sm text-dim">{name}</h2>
+          <ul class="mt-2">
+            {links.map(({ label, href }) => (
+              <li>
+                <Link
+                  class="inline-flex min-h-9 items-center underline-offset-4 hover:underline"
+                  href={href}
+                >
+                  {label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </nav>
+  </div>
+  <div class="relative isolate -mx-(--gutter) mt-10 overflow-hidden">
+    <Wave id="footer-wave" class="bottom-0 -z-10 -scale-y-100 text-line" />
+    <p
+      class="text-center font-pixel text-[clamp(3.75rem,18.5vw,15.5rem)] leading-[1.35] tracking-[-0.04em] select-none"
+      aria-hidden="true"
+    >
+      superbox
+    </p>
+  </div>
+  <div
+    class="-mx-(--gutter) flex flex-col items-center gap-1 border-t border-line px-(--gutter) py-5 text-center text-sm text-dim"
+    data-play
+  >
+    <p class="flex min-h-6 items-center gap-1.5">
+      Made with <Heart /> by
+      <Link class="link" href={LINKS.author}>
+        Areeb Ahmed
+      </Link>
+    </p>
+    <p>
+      Free under the{" "}
+      <Link class="link" href={LINKS.license}>
+        Apache 2.0 license
+      </Link>
+    </p>
+  </div>
+</footer>

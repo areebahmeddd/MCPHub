@@ -1,0 +1,15 @@
+---
+interface Props {
+  is: "proved" | "unproved" | "broken";
+}
+
+const COLORS = {
+  proved: "text-proved",
+  unproved: "text-unproved",
+  broken: "text-broken",
+};
+---
+
+<span class:list={["font-medium", COLORS[Astro.props.is]]}>
+  {Astro.props.is}
+</span>

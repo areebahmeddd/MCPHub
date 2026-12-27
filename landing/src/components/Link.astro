@@ -1,0 +1,15 @@
+---
+import type { HTMLAttributes } from "astro/types";
+
+type Props = HTMLAttributes<"a"> & { href: string };
+
+const leaves = Astro.props.href.startsWith("https://");
+const newTab = {
+  target: "_blank",
+  rel: "noopener",
+  "aria-describedby": "new-tab",
+};
+const label = (await Astro.slots.render("default")).trim();
+---
+
+<a {...Astro.props} {...(leaves && newTab)} set:html={label} />

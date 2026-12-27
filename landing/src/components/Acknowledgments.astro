@@ -1,0 +1,80 @@
+---
+import Intro from "@/components/Intro.astro";
+import Link from "@/components/Link.astro";
+
+const STANDARDS = [
+  {
+    name: "OAuth 2.0 Token Exchange",
+    href: "https://rfc-editor.org/info/rfc8693",
+  },
+  { name: "JWT Assertions", href: "https://rfc-editor.org/info/rfc7523" },
+  { name: "SPIFFE", href: "https://spiffe.io" },
+  {
+    name: "Entity Attestation Tokens",
+    href: "https://rfc-editor.org/info/rfc9711",
+  },
+  { name: "in-toto", href: "https://in-toto.io" },
+  { name: "DSSE", href: "https://github.com/dsse-lf/dsse" },
+];
+---
+
+<section class="section">
+  <Intro title="Built on the work of others.">
+    superbox joins two ideas that others had first, and uses open standards for
+    everything it signs and issues.
+  </Intro>
+  <ul class="mt-12 grid gap-x-10 gap-y-8 md:grid-cols-3" role="list">
+    <li class="border-t border-ink pt-5">
+      <h3 class="text-lg font-medium tracking-tight">Testing from inside</h3>
+      <p class="mt-2 leading-relaxed text-dim">
+        The{" "}
+        <Link
+          class="link"
+          href="https://ised-isde.canada.ca/site/ised/sites/default/files/documents/AI-CAIS-Report-en.pdf"
+        >
+          Technical Guidelines for AI Agent Containment
+        </Link>
+        , written for the Canadian AI Safety Institute, recommend testing a
+        sandbox from inside, as does{" "}
+        <Link class="link" href="https://arxiv.org/abs/2612.10171">
+          arXiv 2612.10171
+        </Link>
+        .
+      </p>
+    </li>
+    <li class="border-t border-ink pt-5">
+      <h3 class="text-lg font-medium tracking-tight">Checking the caller</h3>
+      <p class="mt-2 leading-relaxed text-dim">
+        This is device posture from zero-trust access. Microsoft Entra does it
+        for{" "}
+        <Link
+          class="link"
+          href="https://learn.microsoft.com/en-us/windows-365/agents/whats-new"
+        >
+          agents on Windows 365 PCs
+        </Link>
+        , and an{" "}
+        <Link
+          class="link"
+          href="https://datatracker.ietf.org/doc/draft-ietf-wimse-aims"
+        >
+          IETF draft
+        </Link>{" "}
+        describes it in general terms.
+      </p>
+    </li>
+    <li class="border-t border-ink pt-5">
+      <h3 class="text-lg font-medium tracking-tight">Open standards</h3>
+      <p class="mt-2 leading-relaxed text-dim">
+        {STANDARDS.map(({ name, href }, i) => (
+          <Fragment>
+            <Link class="link" href={href}>
+              {name}
+            </Link>
+            {i < STANDARDS.length - 1 ? ", " : "."}
+          </Fragment>
+        ))}
+      </p>
+    </li>
+  </ul>
+</section>

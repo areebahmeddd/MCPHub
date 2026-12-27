@@ -1,0 +1,101 @@
+---
+import Link from "@/components/Link.astro";
+import { LINKS } from "@/lib/site";
+
+const PLATFORMS = [
+  { name: "Docker, Compose, Swarm, Podman", xray: true, tokens: false },
+  { name: "kind, k3s, minikube", xray: true, tokens: true },
+  { name: "Amazon EKS, Google GKE, Azure AKS", xray: true, tokens: true },
+  { name: "Red Hat OpenShift", xray: true, tokens: true },
+  {
+    name: "gVisor and Kata Containers on Kubernetes",
+    xray: true,
+    tokens: true,
+  },
+  {
+    name: "Lambda, Workers, Fly.io and other serverless",
+    xray: false,
+    tokens: false,
+  },
+];
+
+const LIMITS = [
+  "It tries a fixed list of ways out. An opening it did not try goes unnoticed, so name the addresses that matter to you.",
+  "It cannot judge whether an allowed action is wise. A contained agent can still misuse what it may do.",
+  "It trusts the cluster it runs in. There is no hardware attestation.",
+];
+---
+
+<section class="grid gap-x-10 gap-y-16 section lg:grid-cols-2">
+  <div>
+    <h2 class="heading">Where it works</h2>
+    <table class="mt-8 w-full text-left">
+      <caption class="sr-only">Support by platform</caption>
+      <thead>
+        <tr class="text-dim">
+          <th scope="col" class="py-3 pr-4 font-normal">
+            Platform
+          </th>
+          <th scope="col" class="w-16 py-3 font-normal">
+            X-ray
+          </th>
+          <th scope="col" class="w-16 py-3 font-normal">
+            Tokens
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {PLATFORMS.map(({ name, xray, tokens }) => (
+          <tr class="border-t border-line">
+            <th scope="row" class="py-3.5 pr-4 font-normal">
+              {name}
+            </th>
+            {[xray, tokens].map((works) => (
+              <td
+                class:list={[
+                  "py-3.5",
+                  works ? "font-medium text-proved" : "text-dim",
+                ]}
+              >
+                {works ? "Yes" : "No"}
+              </td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+    <p class="mt-5 leading-relaxed text-dim">
+      Tested with Cilium and Calico too. Read the notes for{" "}
+      <Link class="link" href={LINKS.platforms}>
+        each platform
+      </Link>{" "}
+      and{" "}
+      <Link class="link" href={LINKS.networkPlugins}>
+        network plugin
+      </Link>
+      .
+    </p>
+  </div>
+  <div>
+    <h2 class="heading">What it does not promise</h2>
+    <ul class="mt-8 border-t border-line" role="list">
+      {LIMITS.map((limit) => (
+        <li class="border-b border-line py-4 leading-relaxed">{limit}</li>
+      ))}
+      <li class="border-b border-line py-4 leading-relaxed">
+        A Claude security agent has{" "}
+        <Link class="link" href={LINKS.securityReview}>
+          reviewed it
+        </Link>
+        , but it has not had an independent security audit.
+      </li>
+    </ul>
+    <p class="mt-5 leading-relaxed text-dim">
+      Read the{" "}
+      <Link class="link" href={LINKS.threatModel}>
+        threat model
+      </Link>{" "}
+      before you enforce anything.
+    </p>
+  </div>
+</section>

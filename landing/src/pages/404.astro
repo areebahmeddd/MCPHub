@@ -1,0 +1,19 @@
+---
+import Page from "@/layouts/Page.astro";
+---
+
+<Page title="Page not found | superbox" indexed={false}>
+  <section class="border-t border-line px-(--gutter) py-28">
+    <h1
+      id="content"
+      tabindex="-1"
+      class="font-pixel text-5xl tracking-[-0.03em] outline-none"
+    >
+      Nothing in this box.
+    </h1>
+    <p class="mt-5 text-lg text-dim">This page does not exist.</p>
+    <a class="key button mt-8" href="/">
+      Go to the home page
+    </a>
+  </section>
+</Page>
