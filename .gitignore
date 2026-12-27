@@ -1,0 +1,5 @@
+/bin/
+/dist/
+/landing/.astro/
+/landing/dist/
+/landing/node_modules/
