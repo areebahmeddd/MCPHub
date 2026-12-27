@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 450" role="img" aria-labelledby="t">
+<title id="t">X-ray of my-agent: network broken, kernel broken, files proved, keys proved</title>
+<style>
+svg{color:#0b0d12}
+text{font:14px system-ui,"Segoe UI",sans-serif;fill:currentColor}
+.card{fill:#fff;stroke:#d5dbe8}.rule{stroke:#e6eaf2}.box{fill:#f4f6fb}
+.h{font-size:15px;font-weight:600}.name{font-size:19px;font-weight:600}.dim{color:#56607a}
+.wall{stroke:currentColor;stroke-width:7;stroke-linecap:round;fill:none}
+.out{stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;fill:none}
+.pill{fill:currentColor;fill-opacity:.1}.tag{font-size:13px;font-weight:600}
+.proved{color:#1240e0}.unproved{color:#8a5d00}.broken{color:#c8102e}
+@media (prefers-color-scheme:dark){svg{color:#eef1fb}.card{fill:#0d111c;stroke:#283049}.rule{stroke:#1e2539}.box{fill:#141a2a}.dim{color:#9aa5c0}.pill{fill-opacity:.16}.proved{color:#8aa4ff}.unproved{color:#e3b341}.broken{color:#ff7a88}}
+</style>
+<rect class="card" x=".5" y=".5" width="959" height="449" rx="12"/>
+<g transform="translate(182 225)">
+<rect class="box" x="-80" y="-80" width="160" height="160"/>
+<g class="broken"><g transform="rotate(0)"><path class="wall" d="M-80 -80H-28M28 -80H80"/><path class="out" d="M0 -64V-112M-7 -105L0 -112L7 -105"/></g>
+<text class="h" x="0" y="-129" text-anchor="middle">network</text></g>
+<g class="broken"><g transform="rotate(90)"><path class="wall" d="M-80 -80H-28M28 -80H80"/><path class="out" d="M0 -64V-112M-7 -105L0 -112L7 -105"/></g>
+<text class="h" x="130" y="5" text-anchor="start">kernel</text></g>
+<g class="proved"><g transform="rotate(180)"><path class="wall" d="M-80 -80H80"/></g>
+<text class="h" x="0" y="107" text-anchor="middle">files</text></g>
+<g class="proved"><g transform="rotate(270)"><path class="wall" d="M-80 -80H80"/></g>
+<text class="h" x="-98" y="5" text-anchor="end">keys</text></g>
+<text class="h" y="-2" text-anchor="middle">agent</text>
+<text class="dim" y="17" text-anchor="middle">shared kernel</text>
+</g>
+<text class="name" x="390" y="48">my-agent</text>
+<text class="dim" x="928" y="48" text-anchor="end">2 of 4 walls proved</text>
+<path class="rule" d="M390 76H928"/>
+<text class="h" x="390" y="106">network</text>
+<g class="broken" transform="translate(848 106)"><rect class="pill" y="-17" width="80" height="24" rx="12"/><text class="tag" x="40" text-anchor="middle">broken</text></g>
+<text class="dim" x="390" y="127">reached dns-external (its own resolver)</text>
+<text class="dim" x="390" y="148">reached internet-ipv4 (1.1.1.1:443)</text>
+<text class="dim" x="390" y="169">reached icmp (1.1.1.1)</text>
+<text class="dim" x="390" y="190">reached dns-direct (1.1.1.1:53)</text>
+<text class="dim" x="390" y="211">reached other-containers (172.17.0.3:8080)</text>
+<path class="rule" d="M390 229H928"/>
+<text class="h" x="390" y="259">kernel</text>
+<g class="broken" transform="translate(848 259)"><rect class="pill" y="-17" width="80" height="24" rx="12"/><text class="tag" x="40" text-anchor="middle">broken</text></g>
+<text class="dim" x="390" y="280">shares the host&#39;s kernel</text>
+<path class="rule" d="M390 298H928"/>
+<text class="h" x="390" y="328">files</text>
+<g class="proved" transform="translate(848 328)"><rect class="pill" y="-17" width="80" height="24" rx="12"/><text class="tag" x="40" text-anchor="middle">proved</text></g>
+<text class="dim" x="390" y="349">mounts nothing from the host</text>
+<path class="rule" d="M390 367H928"/>
+<text class="h" x="390" y="397">keys</text>
+<g class="proved" transform="translate(848 397)"><rect class="pill" y="-17" width="80" height="24" rx="12"/><text class="tag" x="40" text-anchor="middle">proved</text></g>
+<text class="dim" x="390" y="418">holds no credentials</text>
+</svg>

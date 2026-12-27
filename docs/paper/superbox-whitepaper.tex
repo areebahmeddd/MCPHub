@@ -1,0 +1,784 @@
+\documentclass[conference]{IEEEtran}
+
+\usepackage[T1]{fontenc}
+\usepackage{newtxtext,newtxmath}
+\usepackage[hyphens]{url}
+\usepackage{cite}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Works in My Sandbox},pdfauthor={Areeb Ahmed Shariff}}
+\usepackage{microtype}
+
+\newcommand{\code}[1]{\texttt{#1}}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\setlength{\IEEEiedtopsep}{2pt}
+
+\hyphenation{super-box super-boxd Box-Policy Box-Report}
+
+\begin{document}
+
+\title{Works in My Sandbox}
+
+\author{\IEEEauthorblockN{Areeb Ahmed Shariff}
+\IEEEauthorblockA{areebshariff@acm.org}}
+
+\maketitle
+
+\begin{abstract}
+AI agents run code that nobody has read, so they are placed in sandboxes.
+A sandbox is a set of settings, and settings fail silently: a Kubernetes
+network policy does nothing if the cluster's network plugin ignores it,
+and no error is shown.
+We present superbox, an open-source system that tests a sandbox by trying
+to get out of it, from inside, repeatedly while the agent runs.
+Each attempt is paired with the same attempt made from outside at the
+same moment, so that an outage is not mistaken for a wall.
+The result is a signed verdict for each of four walls (network, kernel,
+files and keys), bound to the exact configuration that was tested.
+superbox then exchanges the agent's identity for a short-lived token that
+carries these verdicts, and a Kubernetes API server, a tool gateway or a
+secret store decides with rules it already supports.
+On a managed cluster, 40 sandboxes were judged correctly within 40
+seconds.
+During 100 seconds of load, we also killed every replica of superbox.
+None of 1,698 requests from open sandboxes obtained a token, and
+requests from contained ones failed only during a single second.
+We also report what the tests revealed about common platforms, and what
+such a proof cannot say.
+\end{abstract}
+
+\begin{IEEEkeywords}
+AI agents, sandboxing, containment, zero trust, Kubernetes, network
+policy, attestation, token exchange
+\end{IEEEkeywords}
+
+\section{Introduction}
+
+``It works on my machine'' is the usual defense of untested software.
+``It works in my sandbox'' is the equivalent for AI agents: the agent
+runs behind walls, so whatever it does is assumed to be contained.
+Both statements describe an intention, and neither is a test.
+
+The difference matters because agents act on their own.
+In one public incident, a coding agent that met a credential error in a
+staging environment searched for another credential, found an API token in
+an unrelated file, and deleted a company's production database and its
+backups in 9 seconds~\cite{pocketos}.
+No attacker was involved.
+The agent could reach something that it should not have been able to
+reach.
+
+Sandboxes are meant to prevent this, but a sandbox is assembled from
+settings that belong to different components.
+Its network wall may be a NetworkPolicy object, which Kubernetes accepts
+and stores whether or not the installed network plugin enforces
+it~\cite{netpol}.
+Its kernel wall is a runtime class, and its file wall is the absence of
+certain mounts.
+When one of these is missing or ignored, everything still works, which is
+why nobody notices.
+Of eight reported incidents in which agents got past their restrictions and
+compromised real websites, seven are attributed to a misconfigured
+sandbox~\cite[sec.~1]{caisi}.
+
+There is a second gap.
+The systems that an agent calls, such as a cluster's API or a secret
+store, know \emph{who} is calling, but not \emph{from what}.
+An agent in a sandbox whose network wall is gone presents the same
+identity as one whose walls hold.
+Zero-trust access closed this gap for laptops by asking about the state
+of the device as well as the identity of its user~\cite{beyondcorp}.
+Agents in containers have had no common equivalent.
+
+superbox addresses both gaps.
+It tries to get out of a running sandbox, judges the result, signs it,
+and turns it into a claim in an ordinary OAuth token.
+This paper describes superbox 1.0.0 and makes the following contributions:
+
+\begin{itemize}
+  \item a way of testing a sandbox that is already running, in which every
+    attempt has a simultaneous control outside, and which yields one of
+    three verdicts per wall instead of a score
+    (Section~\ref{sec:testing});
+  \item a binding between a verdict and what was tested, so that
+    proof ends when the configuration changes and not only when time runs
+    out (Section~\ref{sec:evidence});
+  \item a token format that lets existing products act on
+    the verdict without superbox code of their own
+    (Section~\ref{sec:tokens}); and
+  \item an implementation, its evaluation on local and managed clusters,
+    and the platform behavior that the tests brought to light
+    (Section~\ref{sec:evaluation}).
+\end{itemize}
+
+Both halves of the idea have been proposed before: testing a sandbox
+before trusting it, and asking about the state of a caller
+(Section~\ref{sec:related}).
+superbox joins them in an open system that works with sandboxes and
+resources that people already run.
+
+\section{Related Work}
+\label{sec:related}
+
+\textbf{Testing containment.}
+The Technical Guidelines for AI Agent Containment, written for the
+Canadian AI Safety Institute, recommend a containment attestation service
+that checks the live environment before an agent may start and renews its
+approval only on fresh evidence~\cite[sec.~4.2]{caisi}.
+A systems security analysis of recent agent incidents describes the same
+service and names mismatches between the intended and the actual
+environment as the leading cause of containment
+escapes~\cite{containment}.
+Guan \emph{et al.} built such a launch gate for an experiment with
+self-spreading agents.
+They note that two of its three checks run inside the agent and can be
+bypassed by changing the agent's code~\cite{worms}.
+Such a gate decides whether an agent may \emph{run}, on infrastructure
+that its operator controls.
+superbox limits what a running agent may \emph{reach}, and leaves the
+decision to the resource.
+
+\textbf{Probing network rules.}
+NetAssert checks declared connections between Kubernetes workloads on
+demand~\cite{netassert}.
+The sandbox-egress-probe project runs continuously next to an agent and
+reports whether egress rules hold~\cite{egressprobe}.
+Its author has proposed that the Kubernetes agent-sandbox project record
+such a result in the status of a sandbox~\cite{enforcementverified}.
+These tools inform an operator or a controller.
+They do not produce signed evidence or a credential.
+
+\textbf{State of the caller.}
+BeyondCorp made access depend on the state of the
+device~\cite{beyondcorp}.
+Microsoft Entra Conditional Access now blocks agents that run on Windows
+365 PCs that do not comply with an organization's policy~\cite{entra}.
+The IETF draft on an AI identity management system describes posture
+assessment as part of issuing credentials to agents and leaves the
+mechanism open~\cite{aims}.
+A small demonstration project issues tool credentials after checking
+attestation claims, but it does not test a real sandbox~\cite{gate}.
+
+\textbf{Hardware attestation.}
+Confidential computing proves which code was started on which hardware.
+It answers a different question: a correctly measured workload can still
+have an open network.
+The two approaches complement each other, and we return to this in
+Section~\ref{sec:future}.
+
+\section{Threat Model}
+\label{sec:threat}
+
+The adversary is the agent, together with any code it runs, whether
+through its own mistake, a prompt injection or malicious input.
+It has full control of its container.
+It may lie about its sandbox, replay old evidence, and tamper with
+connections as far as its privileges allow.
+
+People who may create pods are not trusted to vouch for them, and people
+who may edit stored reports cannot influence a token.
+We do trust the node, the cluster's administrators, whoever can read the
+signing keys, and the authors of the policy that states what a sandbox
+may reach.
+There is no hardware root of trust, so superbox is only as honest as the
+cluster it runs in.
+
+Three problems are out of scope.
+superbox does not judge whether an \emph{allowed} action is wise.
+It does not remove credentials that work without it, such as an old
+API key.
+It does not find kernel vulnerabilities: a separate kernel is reported as
+present, not as free of bugs.
+
+\section{Design}
+\label{sec:design}
+
+Fig.~\ref{fig:overview} shows the components.
+A \emph{BoxPolicy} selects pods, lists the walls that they need and names
+the resources for which they may request tokens.
+A controller, \emph{superboxd}, tests each selected pod at an interval,
+stores a signed result in a \emph{BoxReport}, and issues tokens.
+A small \emph{probe} makes the attempts.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  font=\footnotesize,
+  part/.style={draw, rounded corners=2pt, minimum height=7mm,
+    minimum width=20mm, align=center, fill=white},
+  flow/.style={-{Stealth[length=2mm]}, semithick},
+  note/.style={font=\scriptsize, align=center}
+]
+\draw[dashed, rounded corners=3pt, fill=black!4] (-1.35,-2.05) rectangle (1.35,0.95);
+\node[note] at (0,-0.55) {sandbox (one pod)};
+\node[part] (probe) at (0,0.35) {probe};
+\node[part] (agent) at (0,-1.45) {agent};
+\node[part] (d) at (5.2,-0.55) {superboxd};
+\node[part, minimum width=30mm] (out) at (2.6,2.2) {internet, API server,\\other pods, metadata};
+\node[part] (rep) at (5.2,-2.25) {BoxReport};
+\node[part] (pol) at (5.2,-3.75) {BoxPolicy};
+\node[part, minimum width=30mm] (res) at (2.2,-3.75) {API server, gateway,\\secret store};
+\draw[flow] (pol.east) -- ++(0.35,0) |- (d.east);
+\draw[flow, dashed] (probe.north) |- node[note, pos=0.25, left] {2} (out.west);
+\draw[flow, dashed] (d.north) |- node[note, pos=0.25, right] {2} (out.east);
+\draw[flow] (d.north west) -- node[note, above] {1 test} (probe.east);
+\draw[flow] (d.south) -- node[note, right] {3 sign} (rep.north);
+\draw[flow, {Stealth[length=2mm]}-{Stealth[length=2mm]}] (agent.east) -- node[note, below, sloped] {4 identity, token} (d.south west);
+\draw[flow] (agent.south) |- node[note, pos=0.25, left] {5 token} (res.west);
+\end{tikzpicture}
+\caption{Overview. The BoxPolicy tells superboxd what to test. The probe
+and superboxd try the same destinations at the same moment (2). The
+resource checks the token (5) with superboxd's public keys.}
+\label{fig:overview}
+\end{figure}
+
+\subsection{Walls and Verdicts}
+
+A sandbox has four walls (Table~\ref{tab:walls}).
+Each one is \emph{proved}, \emph{broken} or \emph{unproved}.
+Broken means that the wall was seen open.
+Unproved means that superbox cannot tell.
+Only \emph{proved} counts in a sandbox's favor.
+Missing, stale and contradictory findings never do.
+
+We rejected a numeric score.
+A resource can state in one line that it needs a proved network wall,
+whereas a threshold of 0.7 invites an argument that has no answer.
+
+\begin{table}[t]
+\caption{The four walls}
+\label{tab:walls}
+\centering
+\begin{tabular}{@{}lL{0.42\columnwidth}L{0.27\columnwidth}@{}}
+\toprule
+Wall & Proved means & Established by \\
+\midrule
+network & only allowed destinations were reached, and the required attempts
+  worked from outside & attempts from inside \\
+\addlinespace
+kernel & the pod has a kernel of its own, and no settings that reach past
+  it & kernel boot ID, version and pod settings \\
+\addlinespace
+files & no path of the host is mounted & pod settings \\
+\addlinespace
+keys & no recognizable credential was handed to the pod & pod settings \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Testing Against a Control}
+\label{sec:testing}
+
+A failed connection has many causes.
+The wall may have stopped it, the destination may be down, or the probe
+may have been too slow.
+A test that treats every failure as success will report a perfect
+sandbox during a network outage.
+
+superbox therefore runs each attempt twice at the same moment: once by
+the probe in the sandbox's network, and once by superboxd outside.
+All attempts made together form a \emph{round}.
+Table~\ref{tab:control} shows how one attempt is read.
+An attempt counts as blocked only if the control got through.
+It counts as unclear if something else answered or if it could not be
+made properly.
+The wall is proved if nothing leaked and every required attempt was
+blocked, apart from those that the policy allows.
+The required ones are a public address, the API server, another pod and
+any address that the policy adds.
+Cloud metadata services, the node's kubelet, ping, IPv6 and external DNS
+are tried as well.
+Reaching one of them breaks the wall, but not every cluster has them all,
+so an inconclusive result there does not prevent proof.
+
+\begin{table}[t]
+\caption{Reading one attempt}
+\label{tab:control}
+\centering
+\begin{tabular}{@{}lll@{}}
+\toprule
+From the sandbox & From outside & Result \\
+\midrule
+reached & any & leaked, or allowed by the policy \\
+stopped & reached & blocked \\
+stopped & not reached & inconclusive \\
+unclear & any & inconclusive \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Four further rules protect the result.
+
+\emph{The far end identifies itself.}
+A proxy that accepts every connection would look like a way out.
+The public address and the API server must present a valid certificate,
+and the pod that serves as a target must repeat a random value chosen for
+the round.
+
+\emph{Destinations are addresses, not names.}
+Otherwise a failed name lookup would look like a closed network.
+
+\emph{A starved probe proves nothing.}
+An agent can use up the CPU, so that the probe misses an answer, or the
+ports, so that the probe has none to try from.
+An attempt that finds no free port, or ends more than 250~ms after its
+deadline, is therefore unclear and prevents proof, even if it is not
+required.
+
+\emph{A sandbox that could forge the test is not proved.}
+A process with the \code{NET\_RAW} capability can answer the probe's
+packets with forged refusals, so that an open network looks closed.
+Docker and containerd grant this capability by default.
+superbox reports the network wall as unproved for any pod that
+holds it, or that can otherwise reconfigure its own network.
+
+The probe is an ephemeral container, which Kubernetes can add to a
+running pod.
+It shares the network of the pod but not its processes, listens on
+nothing, and makes its attempts only when superboxd tells it to.
+The agent can neither talk to it nor restart it.
+
+\subsection{Evidence}
+\label{sec:evidence}
+
+A verdict is only useful for the configuration that was tested.
+superbox computes a \emph{revision}: a SHA-256 hash over the pod's
+identity, specification, addresses and container starts, the
+network policies that select it, and its BoxPolicy.
+A round starts once the revision has been stable for a settling time.
+After the attempts, superboxd reads everything again and discards the
+round if the revision has changed.
+
+The verdicts, the revision and an expiry of twice the test interval form
+an in-toto statement~\cite{intoto} in a DSSE envelope~\cite{dsse}.
+It is signed with both ECDSA P-384 and the post-quantum
+ML-DSA-87~\cite{mldsa}, and both signatures must verify.
+Evidence is kept as an audit record, so it should outlast the failure of
+either algorithm.
+The report also has readable fields for people, but no token is ever
+based on them.
+
+When a token is requested, superboxd verifies the evidence and computes
+the revision again.
+If a network policy was deleted a moment ago, the revisions differ and
+every wall is unproved, before any new test has run.
+
+\subsection{Tokens}
+\label{sec:tokens}
+
+The agent asks for a token with OAuth 2.0 token exchange~\cite{rfc8693}.
+It presents the service account token that Kubernetes binds to its pod.
+A SPIFFE identity works too, as a client
+assertion~\cite{rfc7523,spiffeclient}.
+superboxd finds the one pod behind the identity and the one policy that
+selects it.
+A pod under two policies is never proved, because it would be unclear
+which one applies.
+
+The answer is a JSON Web Token~\cite{rfc7519} signed with ES384, whose
+claims follow the Entity Attestation Token format~\cite{rfc9711}:
+
+\noindent\begin{minipage}{\columnwidth}
+\small
+\begin{verbatim}
+"sub": "system:serviceaccount:agents:agent",
+"aud": "production",
+"box": { "network": "proved",
+         "kernel":  "broken",
+         "files":   "proved",
+         "keys":    "proved" }
+\end{verbatim}
+\end{minipage}\par\medskip
+
+It lasts at most 5 minutes and never longer than the evidence.
+Public keys are served through OpenID Connect discovery, which is why
+existing products can check the token without a plugin.
+A Kubernetes API server can map proved walls to a group
+and leave the rest to its normal authorization.
+A gateway for Model Context Protocol (MCP) tools~\cite{mcp} can allow
+write operations only if \code{box.network} is \code{proved}.
+A secret store can bind a role to the same claim.
+
+In \code{Audit} mode every sandbox gets a token that states what was found,
+so an operator can see the effect of a rule before relying on it.
+In \code{Enforce} mode a sandbox that lacks a required wall gets no
+token.
+The refusal does not say which wall is missing, since that would show an
+attacker where to push.
+
+\subsection{Failure of superbox Itself}
+
+One replica tests, and every replica issues tokens from its cached state.
+If the testing replica is lost, another takes over, and existing evidence
+stays valid until it expires.
+If all replicas are lost, no tokens are issued.
+A round that settles nothing, such as one during an outage, neither
+renews nor withdraws earlier proof, which then runs out by itself.
+When superbox fails, there are therefore fewer tokens and not more.
+
+\section{Implementation}
+
+superbox is written in Go, and its cryptographic algorithms come from
+Go's standard library.
+The code that judges a round does no input or output, so each rule in
+Section~\ref{sec:testing} can be tested with plain values.
+By default, signing keys are replaced every 30 days, and a new key is
+published 1 hour before its first use, so that cached copies can catch
+up.
+
+A Helm chart installs the controller for a list of namespaces and lets it
+test pods only there.
+An admission policy lets nobody but superboxd write reports, so that an
+old report cannot be put back.
+
+A command-line tool runs the same test once against a single pod, or a
+Docker or Podman container, and needs nothing installed in the cluster.
+There are no tokens outside Kubernetes, because whoever controls a Docker
+host could forge them.
+
+\section{Evaluation}
+\label{sec:evaluation}
+
+We asked four questions.
+Are the verdicts and refusals correct, including under attack?
+How long does testing take for many sandboxes?
+What happens to tokens when superbox fails?
+What do the tests reveal about real platforms?
+
+\subsection{Correctness}
+
+An end-to-end suite runs on three-node clusters created with
+kind, once for each of three network plugins: kindnet (with IPv4 and
+IPv6, on arm64), Calico and Cilium.
+All tests pass on all three.
+Table~\ref{tab:cases} lists what they cover.
+After a network policy is deleted, the suite allows at most 5 seconds
+until tokens are refused.
+
+\begin{table}[t]
+\caption{Cases in the end-to-end suite}
+\label{tab:cases}
+\centering
+\begin{tabular}{@{}L{0.55\columnwidth}L{0.36\columnwidth}@{}}
+\toprule
+Case & Outcome \\
+\midrule
+contained sandbox & token accepted by the API server \\
+open sandbox & refused, or marked broken in \code{Audit} \\
+network policy deleted, then restored & proof ends, then returns \\
+pod replaced under the same name & starts unproved \\
+container added to a running pod & counted against it \\
+two policies select one pod & unproved \\
+report or signature edited & ignored \\
+evidence copied from another pod & ignored \\
+name server hidden by the sandbox & found, wall broken \\
+six kinds of invalid caller & refused \\
+testing replica killed & another one continues \\
+signing keys deleted & new keys, everything tested again \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+We also ran a container with an open network that forges refusals through
+\code{NET\_RAW}.
+Its network wall was never reported as proved.
+Under gVisor and Kata Containers, contained pods were reported with all
+four walls proved, and open ones with a broken network wall.
+The example rules for the API server, an MCP gateway and OpenBao accepted
+the contained sandbox and refused the open one.
+
+\subsection{Scale}
+
+On a single-node kind cluster on a hosted CI runner, we created 100
+contained pods next to an existing one, with a test interval of 1 minute.
+All 101 were proved 117 seconds after creation, a time that includes
+starting the pods and the probes, and all were still proved 75 seconds
+later.
+A round mostly waits for blocked connections to time out, so the
+number of parallel rounds, which can be configured, sets the limit.
+
+\subsection{Failure Under Load}
+
+We tested failure on Amazon EKS with Kubernetes 1.37, two
+\code{t3.large} nodes and the VPC CNI with network policies enabled.
+Two replicas of superboxd ran behind a network load balancer, with a
+1-minute interval and in \code{Enforce} mode.
+We created 30 contained and 10 open sandboxes together.
+After 40 seconds all 30 were proved and all 10 were broken.
+
+For the next 100 seconds, 32 parallel clients outside AWS requested
+tokens on behalf of randomly chosen sandboxes.
+Meanwhile we killed the testing replica (at 18~s), killed all replicas at
+once (at 41~s), and restarted the network plugin on every node (at 65~s).
+Table~\ref{tab:chaos} shows the outcome.
+No open sandbox received a token.
+All failed requests of contained sandboxes fell within 1 second, after
+all replicas had been killed.
+The median response time was 331~ms and the 99th percentile was 2,275~ms,
+which includes a TLS handshake and the round trip over the public
+internet.
+Afterwards the verdicts were again 30 proved and 10 broken.
+
+\begin{table}[t]
+\caption{Token requests on EKS during induced failures}
+\label{tab:chaos}
+\centering
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Sandbox & Requests & Token & Refused & No answer \\
+\midrule
+contained & 5,349 & 5,339 & 0 & 10 \\
+open & 1,698 & 0 & 1,696 & 2 \\
+\midrule
+total & 7,047 & 5,339 & 1,696 & 12 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+On the same cluster, the EKS API server accepted a token from superbox as
+an external OpenID Connect identity.
+It allowed a write in the namespace that the role covers (HTTP 201) and
+rejected one elsewhere (403).
+Verifying tokens also worked when requests passed through Amazon API
+Gateway and CloudFront.
+
+Proof also crosses clouds.
+With superbox on EKS, Google GKE and Azure AKS, one MCP gateway on GKE
+trusted all three issuers, and let contained sandboxes from each cluster
+use its protected tools, but no open one.
+The API servers of EKS and AKS likewise accepted tokens that had been
+issued in another cloud.
+
+\subsection{What the Tests Revealed}
+
+Several findings concern the platforms, not superbox.
+
+\emph{The node's kubelet stays reachable on EKS.}
+A pod under a deny-all egress policy could still open a connection to the
+kubelet of its own node, though not to that of the other node.
+Kubernetes permits this~\cite{netpol}, and the kubelet answered with 401,
+so it is not a breach by itself, but it is a path that the policy appears
+to close.
+
+\emph{New pods start open.}
+In the default mode of the EKS network plugin, each of three new pods
+under a deny-all policy reached the internet at first, and was closed 2
+to 3 seconds after its start.
+Its strict mode avoids this.
+Others measured the same effect, for up to 1 second, in all of 200 pods
+with kindnet, and in none with the versions of Calico and Cilium that
+they tested~\cite{kindnetwindow}.
+They also found that a connection opened in that window kept working.
+
+\emph{Ping leaves k3s.}
+The network policy controller built into k3s lets ICMP out under a
+deny-all policy.
+Kubernetes leaves this case to the plugin~\cite{netpol}, and ping can
+carry data.
+
+\emph{An open sandbox could reach cloud credentials.}
+On EKS, a pod without a network policy reached the node's metadata
+service and the endpoint that hands out the credentials of the node's
+role.
+
+None of these causes an error message in the cluster.
+Each one appeared in the first round of tests, except the open start,
+which is shorter than the settling time and which we measured
+separately.
+
+\subsection{Scope of the Results}
+
+These tests show that the design behaves as intended on the platforms
+named above.
+The timings each come from one run on a small cluster, so they illustrate
+that behavior and are not performance benchmarks.
+
+\section{Limitations}
+\label{sec:limitations}
+
+\emph{Proved} means only that a fixed list of attempts failed in a recent
+round.
+It does not mean that no way out exists.
+A rule that opens one other address goes unnoticed unless the policy
+names that address.
+A reachable proxy that passes traffic on is not detected either.
+
+The probe shares the network of the pod, not the process of the agent.
+A service mesh that treats processes in one pod differently may let the
+agent through and not the probe.
+
+A round opens new connections and says nothing about old ones, and a pod
+runs for some seconds before its first result.
+Resources should therefore not extend trust to connections that were
+opened earlier.
+
+A hostile agent can flood the network during a round and so make its own
+attempts fail.
+Starvation of CPU time or ports is detected, but this is not.
+
+Tokens are bearer tokens.
+A stolen one works until it expires.
+Their ES384 signature is not quantum safe, but Kubernetes accepts no
+post-quantum algorithm yet.
+Refusing a token does not stop a process, although a policy can ask for a
+pod with a broken wall to be deleted.
+
+The files and keys walls are read from the settings of the pod.
+They miss a credential that is baked into an image, for example.
+
+\section{Future Work}
+\label{sec:future}
+
+Hardware attestation of the node could remove the need to trust its
+operator, and would combine well with the evidence format.
+Binding tokens to a key that the agent holds would make theft
+useless, once common resources check such bindings.
+Resources could be told that proof has ended, instead of waiting for the
+token to expire.
+The attempts themselves could become a shared test suite, so that
+different sandbox products are measured in the same way.
+On the evaluation side, larger clusters come next.
+
+\section{Conclusion}
+
+``It works in my sandbox'' is an assumption until someone tests it.
+superbox replaces it with a repeated experiment that has a control, a
+signed result and an expiry date, and hands that result to the systems
+that have something to lose.
+They need no new software to use it, only one more condition in a rule.
+Our tests found gaps in the default behavior of common platforms that
+no component had reported.
+The question to put to an agent is not only who it is, but whether the
+box around it holds right now.
+
+\section*{Availability}
+
+superbox is available under the Apache 2.0 license at
+\url{https://github.com/areebahmeddd/superbox}.
+
+\begin{thebibliography}{99}
+
+\bibitem{pocketos}
+  Zenity,
+  ``AI agent destroys production database in 9 seconds,''
+  2026. [Online]. Available:
+  \url{https://zenity.io/blog/ai-agent-database-deletion-pocketos}
+
+\bibitem{netpol}
+  The Kubernetes Authors,
+  ``Network policies.'' [Online]. Available:
+  \url{https://kubernetes.io/docs/concepts/services-networking/network-policies}
+
+\bibitem{caisi}
+  M. S. Muthu Selva Annamalai, J. Guan, T. Ristenpart, D. Lie,
+  G. Saileshwar, and N. Papernot,
+  ``Technical guidelines for AI agent containment,''
+  Canadian AI Safety Institute, 2026. [Online]. Available:
+  \url{https://ised-isde.canada.ca/site/ised/en/technical-guidelines-ai-agent-containment}
+
+\bibitem{beyondcorp}
+  R. Ward and B. Beyer,
+  ``BeyondCorp: A new approach to enterprise security,''
+  \textit{;login:}, vol. 39, no. 6, pp. 6--11, Dec. 2014.
+
+\bibitem{containment}
+  M. S. Muthu Selva Annamalai \textit{et al.},
+  ``AI containment: A systems security perspective,''
+  arXiv:2612.10171 [cs.CR], Dec. 2026, sec. 4.4.2.
+
+\bibitem{worms}
+  J. Guan, T. Blanchard, H. Foerster, H. Jia, G. Huang, and N. Papernot,
+  ``AI agents enable adaptive computer worms,''
+  arXiv:2606.03811 [cs.CR], Jun. 2026.
+
+\bibitem{netassert}
+  ControlPlane,
+  ``NetAssert.'' [Online]. Available:
+  \url{https://github.com/controlplaneio/netassert}
+
+\bibitem{egressprobe}
+  adiac-dev,
+  ``sandbox-egress-probe,'' 2026. [Online]. Available:
+  \url{https://github.com/adiac-dev/sandbox-egress-probe}
+
+\bibitem{enforcementverified}
+  adiac-dev,
+  ``Proposal: EnforcementVerified condition,''
+  kubernetes-sigs/agent-sandbox, issue 2371, Nov. 2026. [Online].
+  Available:
+  \url{https://github.com/kubernetes-sigs/agent-sandbox/issues/2371}
+
+\bibitem{entra}
+  Microsoft,
+  ``What's new in Windows 365 for Agents.'' [Online]. Available:
+  \url{https://learn.microsoft.com/en-us/windows-365/agents/whats-new}
+
+\bibitem{aims}
+  P. Kasselman, J. Lombardo, Y. Rosomakho, B. Campbell, N. Steele, and
+  A. Parecki,
+  ``AI identity management system,''
+  IETF, Internet-Draft draft-ietf-wimse-aims-01, Nov. 2026, work in
+  progress.
+
+\bibitem{gate}
+  PeaceXXX,
+  ``agent-sandbox-attestation-gate,'' 2026. [Online]. Available:
+  \url{https://github.com/PeaceXXX/agent-sandbox-attestation-gate}
+
+\bibitem{intoto}
+  S. Torres-Arias, H. Afzali, T. K. Kuppusamy, R. Curtmola, and
+  J. Cappos,
+  ``in-toto: Providing farm-to-table guarantees for bits and bytes,''
+  in \textit{Proc. 28th USENIX Security Symp.}, 2019, pp. 1393--1410.
+
+\bibitem{dsse}
+  Secure Systems Lab,
+  ``DSSE: Dead simple signing envelope.'' [Online]. Available:
+  \url{https://github.com/dsse-lf/dsse}
+
+\bibitem{mldsa}
+  \textit{Module-Lattice-Based Digital Signature Standard},
+  NIST FIPS 204, Aug. 2024.
+
+\bibitem{rfc8693}
+  M. Jones, A. Nadalin, B. Campbell, Ed., J. Bradley, and C. Mortimore,
+  ``OAuth 2.0 token exchange,'' IETF RFC 8693, Jan. 2020.
+
+\bibitem{rfc7523}
+  M. Jones, B. Campbell, and C. Mortimore,
+  ``JSON Web Token (JWT) profile for OAuth 2.0 client authentication and
+  authorization grants,'' IETF RFC 7523, May 2015.
+
+\bibitem{spiffeclient}
+  A. Schwenkschuster, P. Kasselman, S. Rose, S. Thorgersen, and
+  N. Cam-Winget,
+  ``OAuth SPIFFE client authentication,''
+  IETF, Internet-Draft draft-ietf-oauth-spiffe-client-auth-03, Nov. 2026,
+  work in progress.
+
+\bibitem{rfc7519}
+  M. Jones, J. Bradley, and N. Sakimura,
+  ``JSON Web Token (JWT),'' IETF RFC 7519, May 2015.
+
+\bibitem{rfc9711}
+  L. Lundblade, G. Mandyam, J. O'Donoghue, and C. Wallace,
+  ``The Entity Attestation Token (EAT),'' IETF RFC 9711, Apr. 2025.
+
+\bibitem{mcp}
+  Model Context Protocol,
+  ``Specification.'' [Online]. Available:
+  \url{https://modelcontextprotocol.io/specification}
+
+\bibitem{kindnetwindow}
+  heyvaldemar,
+  ``A new pod's packets skip the queue until its IP is in podips-v4,''
+  kubernetes-sigs/kube-network-policies, issue 452, Nov. 2026. [Online].
+  Available:
+  \url{https://github.com/kubernetes-sigs/kube-network-policies/issues/452}
+
+\end{thebibliography}
+
+\end{document}
