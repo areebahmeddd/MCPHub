@@ -1,0 +1,174 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: tools
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: agentgateway
+  namespace: tools
+data:
+  config.yaml: |
+    mcp:
+      port: 3000
+      policies:
+        jwtAuth:
+          mode: strict
+          issuer: https://superbox.example.com
+          audiences: [production]
+          jwks:
+            url: https://superbox.example.com/keys
+        mcpAuthorization:
+          rules:
+            - 'mcp.tool.name in ["pods_list_in_namespace", "pods_get"]'
+            - 'jwt.box.network == "proved"'
+      targets:
+        - name: kubernetes
+          mcp:
+            host: http://kubernetes-mcp:8080/mcp
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: agentgateway
+  namespace: tools
+spec:
+  selector:
+    matchLabels:
+      app: agentgateway
+  template:
+    metadata:
+      labels:
+        app: agentgateway
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: agentgateway
+          image: ghcr.io/agentgateway/agentgateway:v1.8.1
+          args: [-f, /config/config.yaml]
+          env:
+            - name: SSL_CERT_FILE
+              value: /ca/ca.crt
+          ports:
+            - containerPort: 3000
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              memory: 256Mi
+          volumeMounts:
+            - name: config
+              mountPath: /config
+            - name: ca
+              mountPath: /ca
+      volumes:
+        - name: config
+          configMap:
+            name: agentgateway
+        - name: ca
+          configMap:
+            name: superbox-ca
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: agentgateway
+  namespace: tools
+spec:
+  selector:
+    app: agentgateway
+  ports:
+    - port: 3000
+---
+# The MCP server acts with its own rights, so only the gateway may reach it.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: kubernetes-mcp
+  namespace: tools
+spec:
+  podSelector:
+    matchLabels:
+      app: kubernetes-mcp
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: agentgateway
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: kubernetes-mcp
+  namespace: tools
+data:
+  config.toml: |
+    port = "8080"
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: kubernetes-mcp
+  namespace: tools
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: kubernetes-mcp
+  namespace: production
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: edit
+subjects:
+  - kind: ServiceAccount
+    name: kubernetes-mcp
+    namespace: tools
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kubernetes-mcp
+  namespace: tools
+spec:
+  selector:
+    matchLabels:
+      app: kubernetes-mcp
+  template:
+    metadata:
+      labels:
+        app: kubernetes-mcp
+    spec:
+      serviceAccountName: kubernetes-mcp
+      containers:
+        - name: server
+          image: ghcr.io/containers/kubernetes-mcp-server:v0.2.0
+          args: [--config, /config/config.toml]
+          ports:
+            - containerPort: 8080
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              memory: 256Mi
+          volumeMounts:
+            - name: config
+              mountPath: /config
+      volumes:
+        - name: config
+          configMap:
+            name: kubernetes-mcp
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: kubernetes-mcp
+  namespace: tools
+spec:
+  selector:
+    app: kubernetes-mcp
+  ports:
+    - port: 8080

@@ -1,0 +1,23 @@
+id: superbox-mcp
+display_name: MCP tools with superbox proof
+description: Requests a token that says which walls of this sandbox are proved.
+category: other
+credentials:
+  - name: access_token
+    description: superbox token
+    required: false
+    auth_style: bearer
+    header_name: Authorization
+    token_grant:
+      token_endpoint: http://superboxd.superbox-system.svc.cluster.local/token
+      audience: production
+      jwt_svid_audience: https://superbox.example.com
+      client_assertion_type: urn:ietf:params:oauth:client-assertion-type:jwt-spiffe
+endpoints:
+  - host: agentgateway.tools.svc.cluster.local
+    port: 3000
+    protocol: rest
+    access: read-write
+    enforcement: enforce
+binaries:
+  - /usr/bin/curl

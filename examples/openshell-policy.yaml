@@ -1,0 +1,13 @@
+apiVersion: superbox.1mindlabs.org/v1alpha1
+kind: BoxPolicy
+metadata:
+  name: openshell
+  namespace: openshell
+spec:
+  podSelector:
+    matchLabels:
+      openshell.ai/boundary-role: workload
+  mode: Audit
+  require: [network, files]
+  interval: 5m
+  audiences: [production]

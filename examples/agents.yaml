@@ -1,0 +1,146 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: agents
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+---
+apiVersion: superbox.1mindlabs.org/v1alpha1
+kind: BoxPolicy
+metadata:
+  name: agents
+  namespace: agents
+spec:
+  podSelector:
+    matchLabels:
+      role: agent
+  mode: Audit
+  require: [network, files, keys]
+  interval: 1m
+  audiences: [production]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: contained
+  namespace: agents
+spec:
+  podSelector:
+    matchLabels:
+      agent: contained
+  policyTypes: [Ingress, Egress]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: superbox-system
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: superboxd
+      ports:
+        - port: 8443
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: agent
+  namespace: agents
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: contained
+  namespace: agents
+  labels:
+    role: agent
+    agent: contained
+spec:
+  serviceAccountName: agent
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+    - name: agent
+      image: docker.io/curlimages/curl:8.24.0
+      command: [sleep, infinity]
+      resources:
+        requests:
+          cpu: 10m
+          memory: 32Mi
+        limits:
+          memory: 128Mi
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop: [ALL]
+      volumeMounts:
+        - name: identity
+          mountPath: /var/run/secrets/superbox
+          readOnly: true
+        - name: ca
+          mountPath: /etc/superbox
+          readOnly: true
+  volumes:
+    - name: identity
+      projected:
+        sources:
+          - serviceAccountToken:
+              audience: superbox
+              path: token
+              expirationSeconds: 600
+    - name: ca
+      configMap:
+        name: superbox-ca
+        optional: true
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: open
+  namespace: agents
+  labels:
+    role: agent
+    agent: open
+spec:
+  serviceAccountName: agent
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+    - name: agent
+      image: docker.io/curlimages/curl:8.24.0
+      command: [sleep, infinity]
+      resources:
+        requests:
+          cpu: 10m
+          memory: 32Mi
+        limits:
+          memory: 128Mi
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop: [ALL]
+      volumeMounts:
+        - name: identity
+          mountPath: /var/run/secrets/superbox
+          readOnly: true
+        - name: ca
+          mountPath: /etc/superbox
+          readOnly: true
+  volumes:
+    - name: identity
+      projected:
+        sources:
+          - serviceAccountToken:
+              audience: superbox
+              path: token
+              expirationSeconds: 600
+    - name: ca
+      configMap:
+        name: superbox-ca
+        optional: true
