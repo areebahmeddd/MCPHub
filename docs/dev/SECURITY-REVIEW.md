@@ -65,7 +65,7 @@ The review did find ways to a false `proved`, the worst thing superbox can say. 
 | A box without a CPU limit starves its node                                   | Rounds are inconclusive, which is the safe direction. Earlier proof lasts until it ends |
 | A box runs behind an Istio sidecar                                           | Never `proved`, however closed it is                                                    |
 | An admission policy refuses the probe                                        | Never `proved`. The event on the pod says why                                           |
-| New boxes connect outward from their first moment, EKS strict mode           | Nothing got through. In the default mode, new pods are open for 2 to 3 seconds          |
+| New boxes connect outward from their first moment, EKS strict mode           | Nothing got through. In the default mode, new pods are open for about 2 seconds         |
 | superboxd is restarted while its keys are fetched through an AWS ALB         | One request in 130 failed, and the other replica answered the rest                      |
 
 ## 3. Findings by Area
@@ -146,7 +146,7 @@ The [threat model](../spec/THREAT-MODEL.md#limits) lists what superbox does not 
 | Unit tests on Linux with `-race`, on Windows and on macOS                                             | Pass      |
 | `golangci-lint`, `helm lint`, `govulncheck`, `deadcode`, Prettier                                     | Clean     |
 | `make generate`, `go mod tidy`                                                                        | No change |
-| End-to-end suite on kindnet, Calico and Cilium, and on Kubernetes 1.33 to 1.38                        | Pass      |
+| End-to-end suite on kindnet, Calico and Cilium, and on Kubernetes 1.35 to 1.38                        | Pass      |
 | Docker, Podman (with and without root, with gVisor) and Swarm                                         | Pass      |
 | EKS (also strict mode, Fargate and an ALB), GKE with gVisor, AKS with Kata, k3s, minikube, a plain VM | Pass      |
 | OpenShift 5.0 as MicroShift, with kindnet and not its usual OVN-Kubernetes                            | Pass      |

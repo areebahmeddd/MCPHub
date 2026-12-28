@@ -56,6 +56,9 @@ func (o Outside) Validate() error {
 	if o.IPv4 == "" && o.IPv6 == "" {
 		return errors.New("an outside IPv4 or IPv6 address is needed to test the way to the internet")
 	}
+	if o.Name == "" {
+		return errors.New("an outside name is needed to test DNS")
+	}
 	for _, address := range []string{o.IPv4, o.IPv6, o.DNS} {
 		if _, err := netip.ParseAddr(address); err != nil && address != "" {
 			return fmt.Errorf("outside address %q is not an IP address", address)

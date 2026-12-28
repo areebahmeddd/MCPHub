@@ -30,7 +30,7 @@ superbox tests the sandbox your AI agent runs in, and lets the things it touches
 
 For the full design, read the superbox whitepaper, ["Works in My Sandbox"](https://areeb.dev/superbox-whitepaper.pdf). The idea builds on [published guidelines for containing AI agents](#acknowledgments).
 
-![X-ray of a container: the network and kernel walls are broken, the files and keys walls are proved, and each has its reasons](docs/images/xray.svg)
+![X-ray of a container: the network and kernel walls are broken, the files and keys walls are proved, and each has its reasons](landing/public/xray.svg)
 
 ## What It Checks
 
@@ -53,11 +53,11 @@ A wall that was seen open is `broken`, and one that superbox cannot judge is `un
 
 ## Requirements
 
-| To                | You need                                                                                                                   |
-| ----------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| X-ray a container | Docker or Podman                                                                                                           |
-| X-ray a pod       | Kubernetes 1.33+ and a kubeconfig                                                                                          |
-| Issue tokens      | Kubernetes 1.33+, Helm, a network plugin that enforces network policies, and cert-manager or a TLS certificate of your own |
+| To                | You need                                                                                                            |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------- |
+| X-ray a container | Docker or Podman                                                                                                    |
+| X-ray a pod       | Kubernetes 1.35+ and a kubeconfig                                                                                   |
+| Issue tokens      | Kubernetes 1.35+ with a plugin that enforces network policies, Helm, and cert-manager (or your own TLS certificate) |
 
 The command-line tool runs on Linux, macOS and Windows, on amd64 and arm64.
 
@@ -149,7 +149,9 @@ kubectl exec -n agents contained -c agent -- curl -sS \
   -d audience=production
 ```
 
-The result is an ES384 JWT that lasts at most 5 minutes. Resources verify it like any OpenID Connect token. Its main claims:
+The `audience` names the resource that the token is for. The BoxPolicy has to list it under [`audiences`](docs/guide/REFERENCE.md#boxpolicy).
+
+The result is an ES384 JWT that lasts at most 5 minutes. Resources verify it like any OpenID Connect token. The token's main claims are:
 
 ```json
 {

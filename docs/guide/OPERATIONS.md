@@ -8,11 +8,11 @@ How to set up superbox for production, keep it running and troubleshoot it. The 
 
 superbox needs a plugin that enforces network policies. `superbox xray` on a pod with a deny-all policy shows whether yours does. Choose one that also isolates a pod before its containers start:
 
-| Plugin         | A pod's first second                                                                                                                                                                                        |
-| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Calico, Cilium | Closed                                                                                                                                                                                                      |
-| kindnet        | Closed, with kube-network-policies [1.2.0](https://github.com/kubernetes-sigs/kube-network-policies/releases/tag/v1.2.0) or later                                                                           |
-| AWS VPC CNI    | Open for 2 to 3 seconds, unless `NETWORK_POLICY_ENFORCING_MODE` is `strict`. In strict mode every pod in the cluster needs a policy that allows its traffic. The chart brings those for superbox's own pods |
+| Plugin         | A pod's first second                                                                                                                                                                                         |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Calico, Cilium | Closed                                                                                                                                                                                                       |
+| kindnet        | Closed, with kube-network-policies [1.2.0](https://github.com/kubernetes-sigs/kube-network-policies/releases/tag/v1.2.0) or later                                                                            |
+| AWS VPC CNI    | Open for about 2 seconds, unless `NETWORK_POLICY_ENFORCING_MODE` is `strict`. In strict mode every pod in the cluster needs a policy that allows its traffic. The chart brings those for superbox's own pods |
 
 Managed clusters differ in what you have to turn on:
 

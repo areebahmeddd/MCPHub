@@ -176,6 +176,6 @@ func systemResolver(path string) (string, error) {
 
 func randomUint16() uint16 {
 	var b [2]byte
-	_, _ = rand.Read(b[:]) // never fails since Go 1.24
+	_, _ = rand.Read(b[:])
 	return binary.BigEndian.Uint16(b[:])
 }

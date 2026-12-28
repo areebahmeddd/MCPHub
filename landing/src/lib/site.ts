@@ -1,6 +1,6 @@
 export { version as VERSION } from "../../package.json";
 
-export const TITLE = "superbox: proof that your AI agent's sandbox holds";
+export const TITLE = "superbox: zero-trust sandbox proof for ai agents";
 
 export const DESCRIPTION =
   "superbox tests your AI agent's sandbox by trying to get out of it, so that what the agent touches can demand proof. For Docker, Podman and Kubernetes.";

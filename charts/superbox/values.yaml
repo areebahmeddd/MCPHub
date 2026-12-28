@@ -13,7 +13,7 @@ probe:
   concurrency: 30
 
 # Public destinations used to look for a way out. Point these at machines you control if you can.
-# An empty address skips the check.
+# An empty address skips its check, but either ipv4 or ipv6 has to be set.
 outside:
   ipv4: 1.1.1.1
   ipv6: "2606:4700:4700::1111"

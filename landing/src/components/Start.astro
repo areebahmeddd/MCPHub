@@ -50,12 +50,12 @@ import { LINKS, VERSION } from "@/lib/site";
       </p>
       <p class="mt-4 leading-relaxed text-dim">You need:</p>
       <ul class="mt-1 list-disc space-y-1 pl-5 leading-relaxed text-dim">
-        <li>Kubernetes 1.33 or later</li>
+        <li>Kubernetes 1.35 or later</li>
+        <li>Helm</li>
         <li>
-          A network plugin that enforces policies (for example, Calico or
-          Cilium)
+          A network plugin that enforces policies, such as Calico or Cilium
         </li>
-        <li>A TLS certificate, from cert-manager or your own</li>
+        <li>cert-manager, or your own TLS certificate</li>
       </ul>
       <div class="mt-5">
         <Command

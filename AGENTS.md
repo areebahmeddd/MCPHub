@@ -25,7 +25,7 @@ superbox tests sandboxes and says what it found. It does not build sandboxes, ro
 - Comments are rare and say why: an invariant, a magic number, a quirk of a platform. No file headers, and nothing that repeats the code. The fields in `api/` keep theirs, because `kubectl explain` shows them.
 - A file is named after what it holds, and its tests sit next to it.
 - Every flag, chart value and field is used, and documented where it is defined.
-- YAML is in block style, and every workflow job and step has a `name`.
+- YAML is in block style with short lists inline, and every workflow job and step has a `name`.
 
 ## Docs
 

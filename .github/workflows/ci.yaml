@@ -2,8 +2,14 @@ name: Code Quality and Testing
 
 on:
   pull_request:
+    paths-ignore:
+      - "**.md"
+      - "landing/**"
   push:
     branches: [main]
+    paths-ignore:
+      - "**.md"
+      - "landing/**"
   workflow_call:
   workflow_dispatch:
 

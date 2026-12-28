@@ -26,7 +26,7 @@ Start with [Getting Started](../README.md#run-it-in-a-cluster), which installs s
      --set issuer=https://$ip --set service.clusterIP=$ip --set "tls.certManager.ipAddresses={$ip}"
    ```
 
-2. Put that address into `kubernetes-api.yaml`. If the certificate comes from a private CA, add the CA under `issuer.certificateAuthority`. On Kubernetes 1.33, also write `v1beta1` instead of `v1`.
+2. Put that address into `kubernetes-api.yaml`. If the certificate comes from a private CA, add the CA under `issuer.certificateAuthority`.
 3. Save the file on the control plane and pass it to the API server as `--authentication-config`. The API server picks up later changes by itself.
 4. Apply `kubernetes-rbac.yaml`. It lets the group `superbox:contained` change deployments in the namespace `production`.
 5. Let the box reach the API server: add it to the box's network policy, and `allow: [kubernetes-api]` to its BoxPolicy. Without the second, a way to the API server breaks the network wall.

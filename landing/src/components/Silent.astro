@@ -6,7 +6,7 @@ import { LINKS } from "@/lib/site";
 const FINDINGS = [
   {
     what: "New pods start open",
-    text: "By default on Amazon EKS, a new pod under a deny-all policy can reach the internet for its first 2 to 3 seconds. The network plugin's strict mode prevents it.",
+    text: "On Amazon EKS, a new pod under a deny-all policy can still reach the internet for about 2 seconds. The network plugin's strict mode prevents it.",
   },
   {
     what: "Ping gets out",

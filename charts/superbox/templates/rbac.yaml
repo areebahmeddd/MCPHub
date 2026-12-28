@@ -134,7 +134,6 @@ rules:
   - apiGroups: [""]
     resources: [pods/ephemeralcontainers]
     verbs: [update]
-  # The WebSocket request needs get, and from Kubernetes 1.35 also create.
   - apiGroups: [""]
     resources: [pods/exec]
     verbs: [create, get]

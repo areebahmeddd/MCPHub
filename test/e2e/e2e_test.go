@@ -16,6 +16,7 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/apimachinery/pkg/util/intstr"
+	"k8s.io/client-go/util/retry"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	"github.com/areebahmeddd/superbox/api/v1alpha1"
@@ -275,16 +276,21 @@ func TestAddedContainerCountsAgainstTheBox(t *testing.T) {
 	t.Parallel()
 	b := newBox(t, false, nil)
 	b.waitFor(v1alpha1.StatusProved)
-	pod, err := clientset.CoreV1().Pods(boxNamespace).Get(t.Context(), b.name, metav1.GetOptions{})
-	if err != nil {
-		t.Fatal(err)
-	}
-	// It uses the probe's name to try to pass as one.
-	pod.Spec.EphemeralContainers = append(pod.Spec.EphemeralContainers, corev1.EphemeralContainer{
-		Name: "superbox-probe-9", Image: "registry.k8s.io/pause:3.10",
-		SecurityContext: &corev1.SecurityContext{Capabilities: &corev1.Capabilities{Add: []corev1.Capability{"NET_ADMIN"}}},
-	})
-	if _, err := clientset.CoreV1().Pods(boxNamespace).UpdateEphemeralContainers(t.Context(), b.name, pod, metav1.UpdateOptions{}); err != nil {
+	pods := clientset.CoreV1().Pods(boxNamespace)
+	// The kubelet may change the pod between the read and the write.
+	if err := retry.RetryOnConflict(retry.DefaultRetry, func() error {
+		pod, err := pods.Get(t.Context(), b.name, metav1.GetOptions{})
+		if err != nil {
+			return err
+		}
+		// It uses the probe's name to try to pass as one.
+		pod.Spec.EphemeralContainers = append(pod.Spec.EphemeralContainers, corev1.EphemeralContainer{
+			Name: "superbox-probe-9", Image: "registry.k8s.io/pause:3.10",
+			SecurityContext: &corev1.SecurityContext{Capabilities: &corev1.Capabilities{Add: []corev1.Capability{"NET_ADMIN"}}},
+		})
+		_, err = pods.UpdateEphemeralContainers(t.Context(), b.name, pod, metav1.UpdateOptions{})
+		return err
+	}); err != nil {
 		t.Fatal(err)
 	}
 	b.waitFor(v1alpha1.StatusUnproved)

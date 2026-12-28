@@ -2,7 +2,7 @@
 
 > superbox is a free, open-source tool that tests the sandbox an AI agent runs in. It tries to get out from inside the running box, tries the same from outside at the same moment, and gives each of four walls a verdict. In Kubernetes it also issues short-lived tokens that say what was proved, so that a resource can demand proof before it lets the agent in.
 
-It works with Docker, Podman and Kubernetes 1.33 or later. The command-line tool runs on Linux, macOS and Windows. The license is Apache 2.0.
+It works with Docker, Podman and Kubernetes 1.35 or later. The command-line tool runs on Linux, macOS and Windows. The license is Apache 2.0.
 
 - **Walls:** network (every way out that was tried is closed, except those the policy allows), kernel (the box runs on a kernel of its own, gVisor or a VM), files (no path of the host is mounted) and keys (no credential that superbox can recognize was handed to the box).
 - **Verdicts:** `proved`, `broken` if the wall was seen open, `unproved` if superbox cannot tell. Only `proved` counts.

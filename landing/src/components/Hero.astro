@@ -1,17 +1,35 @@
 ---
 import ArrowRight from "@lucide/astro/icons/arrow-right";
 import FileText from "@lucide/astro/icons/file-text";
-import { siDocker, siKubernetes, siPodman } from "simple-icons";
+import {
+  siDocker,
+  siGoogle,
+  siKubernetes,
+  siNvidia,
+  siPodman,
+} from "simple-icons";
 import Link from "@/components/Link.astro";
 import Logo from "@/components/Logo.astro";
 import Xray from "@/components/Xray.astro";
 import type { Verdicts } from "@/lib/figure";
 import { LINKS } from "@/lib/site";
 
-const RUNTIMES = [
-  { logo: siDocker, size: "size-5" },
-  { logo: siPodman, size: "size-6" },
-  { logo: siKubernetes, size: "size-5" },
+const LOGOS = [
+  {
+    label: "Works with",
+    items: [
+      { logo: siDocker, size: "size-5" },
+      { logo: siPodman, size: "size-6" },
+      { logo: siKubernetes, size: "size-5" },
+    ],
+  },
+  {
+    label: "Used by engineers at",
+    items: [
+      { logo: siNvidia, size: "size-5" },
+      { logo: siGoogle, size: "size-4" },
+    ],
+  },
 ];
 
 const BOXES: { id: string; label: string; note: string; verdicts: Verdicts }[] =
@@ -80,17 +98,19 @@ const BOXES: { id: string; label: string; note: string; verdicts: Verdicts }[] =
     </div>
     <div class="mt-8 space-y-2 text-sm text-dim">
       <p>Open source. Runs on Linux, macOS and Windows.</p>
-      <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
-        <p>Works with</p>
-        <ul class="flex flex-wrap gap-x-5 gap-y-2" role="list">
-          {RUNTIMES.map(({ logo, size }) => (
-            <li class="flex items-center gap-2 font-medium text-ink">
-              <Logo of={logo} class={size} />
-              {logo.title}
-            </li>
-          ))}
-        </ul>
-      </div>
+      {LOGOS.map(({ label, items }) => (
+        <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
+          <p>{label}</p>
+          <ul class="flex flex-wrap gap-x-5 gap-y-2" role="list">
+            {items.map(({ logo, size }) => (
+              <li class="flex items-center gap-2 font-medium text-ink">
+                <Logo of={logo} class={size} />
+                {logo.title}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
     </div>
   </div>
 
