@@ -1,6 +1,7 @@
 package controller
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -12,6 +13,7 @@ import (
 
 	"github.com/gorilla/websocket"
 	corev1 "k8s.io/api/core/v1"
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/client-go/kubernetes"
 	kubefake "k8s.io/client-go/kubernetes/fake"
@@ -19,6 +21,7 @@ import (
 	"k8s.io/client-go/tools/events"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
+	"sigs.k8s.io/controller-runtime/pkg/client/interceptor"
 
 	"github.com/areebahmeddd/superbox/api/v1alpha1"
 	"github.com/areebahmeddd/superbox/internal/keys"
@@ -249,6 +252,57 @@ func TestRecoveredBoxWaitsForTheInterval(t *testing.T) {
 		if next := rt.reconcile(t); next < time.Hour-time.Minute || rt.count != 2 {
 			t.Errorf("due in %s after %d rounds", next, rt.count)
 		}
+	}
+}
+
+func TestReportThatCannotBeStored(t *testing.T) {
+	for name, tt := range map[string]struct {
+		answer    probe.Outcome
+		action    v1alpha1.BreachAction
+		kept      bool
+		contained corev1.ConditionStatus // none if the pod is deleted
+	}{
+		"still closed":                {probe.Stopped, v1alpha1.BreachDelete, true, corev1.ConditionTrue},
+		"open":                        {probe.Reached, v1alpha1.BreachReport, false, corev1.ConditionFalse},
+		"open, with onBreach: Delete": {probe.Reached, v1alpha1.BreachDelete, false, ""},
+	} {
+		t.Run(name, func(t *testing.T) {
+			rt := newRoundTest(t, func(round int) (probe.Outcome, error) {
+				if round == 1 {
+					return probe.Stopped, nil
+				}
+				return tt.answer, nil
+			})
+			rt.reconcile(t)
+			rt.policy.Spec.Interval.Duration, rt.policy.Spec.Mode, rt.policy.Spec.OnBreach = 0, v1alpha1.ModeEnforce, tt.action
+			if err := rt.Update(t.Context(), rt.policy); err != nil {
+				t.Fatal(err)
+			}
+
+			refused := errors.New("refused")
+			rt.Client = interceptor.NewClient(rt.Client.(client.WithWatch), interceptor.Funcs{
+				Update: func(context.Context, client.WithWatch, client.Object, ...client.UpdateOption) error { return refused },
+			})
+			key := client.ObjectKeyFromObject(rt.pod)
+			if _, err := rt.Reconcile(t.Context(), ctrl.Request{NamespacedName: key}); !errors.Is(err, refused) || rt.count != 2 {
+				t.Errorf("error = %v after %d rounds, want one that brings the pod back", err, rt.count)
+			}
+
+			if err := rt.Get(t.Context(), key, &v1alpha1.BoxReport{}); client.IgnoreNotFound(err) != nil || (err == nil) != tt.kept {
+				t.Errorf("reading the earlier report: %v, want it kept = %v", err, tt.kept)
+			}
+			var got corev1.Pod
+			switch err := rt.Get(t.Context(), key, &got); {
+			case tt.contained == "":
+				if !apierrors.IsNotFound(err) {
+					t.Errorf("the pod is still there: %v", err)
+				}
+			case err != nil:
+				t.Fatal(err)
+			case kube.Condition(&got).Status != tt.contained:
+				t.Errorf("condition = %+v, want %s", kube.Condition(&got), tt.contained)
+			}
+		})
 	}
 }
 

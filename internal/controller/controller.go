@@ -188,11 +188,7 @@ func (r *Reconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Resu
 		r.schedule.done(req.NamespacedName)
 	}
 
-	if err := r.publish(ctx, &pod, policy, report); err != nil {
-		return ctrl.Result{}, err
-	}
-
-	if err := r.breach(ctx, &pod, policy, report); err != nil {
+	if err := errors.Join(r.publish(ctx, &pod, policy, report), r.breach(ctx, &pod, policy, report)); err != nil {
 		return ctrl.Result{}, err
 	}
 

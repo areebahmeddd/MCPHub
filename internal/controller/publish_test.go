@@ -1,6 +1,8 @@
 package controller
 
 import (
+	"context"
+	"errors"
 	"strings"
 	"testing"
 	"time"
@@ -12,6 +14,7 @@ import (
 	"k8s.io/client-go/tools/events"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
+	"sigs.k8s.io/controller-runtime/pkg/client/interceptor"
 
 	"github.com/areebahmeddd/superbox/api/v1alpha1"
 	"github.com/areebahmeddd/superbox/internal/keys"
@@ -61,6 +64,26 @@ func TestWithdraw(t *testing.T) {
 				t.Errorf("event = %q, want %q", event, tt.wantEvent)
 			}
 		})
+	}
+}
+
+func TestWithdrawWithoutDeletingTheReport(t *testing.T) {
+	refused := errors.New("refused")
+	c := interceptor.NewClient(
+		newClient(t, pod("a", corev1.PodRunning, corev1.ConditionTrue), &v1alpha1.BoxReport{Namespace: "agents", Name: "a"}).(client.WithWatch),
+		interceptor.Funcs{Delete: func(context.Context, client.WithWatch, client.Object, ...client.DeleteOption) error { return refused }},
+	)
+	r := &Reconciler{Client: c, Events: events.NewFakeRecorder(5)}
+	key := client.ObjectKey{Namespace: "agents", Name: "a"}
+	if _, err := r.Reconcile(t.Context(), ctrl.Request{NamespacedName: key}); !errors.Is(err, refused) {
+		t.Errorf("error = %v, want one that brings the pod back", err)
+	}
+	var got corev1.Pod
+	if err := c.Get(t.Context(), key, &got); err != nil {
+		t.Fatal(err)
+	}
+	if condition := kube.Condition(&got); condition.Status != corev1.ConditionFalse {
+		t.Errorf("condition = %+v, want False", condition)
 	}
 }
 

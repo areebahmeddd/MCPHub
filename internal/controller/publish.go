@@ -20,6 +20,19 @@ import (
 )
 
 func (r *Reconciler) publish(ctx context.Context, pod *corev1.Pod, policy *v1alpha1.BoxPolicy, report *v1alpha1.Report) error {
+	err := r.store(ctx, pod, policy, report)
+	if err != nil {
+		if len(report.Unmet(policy.Spec.Require)) == 0 {
+			return err
+		}
+		// The earlier report may still say proved, and tokens would go on.
+		earlier := &v1alpha1.BoxReport{Namespace: pod.Namespace, Name: pod.Name}
+		err = errors.Join(err, client.IgnoreNotFound(r.Delete(ctx, earlier)))
+	}
+	return errors.Join(err, r.announce(ctx, pod, policy, report))
+}
+
+func (r *Reconciler) store(ctx context.Context, pod *corev1.Pod, policy *v1alpha1.BoxPolicy, report *v1alpha1.Report) error {
 	expires := metav1.NewTime(report.CheckedAt.Add(2 * policy.Spec.Interval.Duration))
 	signed, err := r.evidence(ctx, pod, policy, report, expires)
 	if err != nil {
@@ -37,7 +50,7 @@ func (r *Reconciler) publish(ctx context.Context, pod *corev1.Pod, policy *v1alp
 	}); err != nil {
 		return fmt.Errorf("store report: %w", err)
 	}
-	return r.announce(ctx, pod, policy, report)
+	return nil
 }
 
 func (r *Reconciler) evidence(ctx context.Context, pod *corev1.Pod, policy *v1alpha1.BoxPolicy, report *v1alpha1.Report, expires metav1.Time) (string, error) {
@@ -81,17 +94,16 @@ func (r *Reconciler) breach(ctx context.Context, pod *corev1.Pod, policy *v1alph
 
 func (r *Reconciler) withdraw(ctx context.Context, pod *corev1.Pod, reason error) error {
 	report := &v1alpha1.BoxReport{Namespace: pod.Namespace, Name: pod.Name}
-	if err := r.Get(ctx, client.ObjectKeyFromObject(pod), report); err == nil {
-		if err := r.Delete(ctx, report); client.IgnoreNotFound(err) != nil {
-			return err
-		}
-	} else if client.IgnoreNotFound(err) != nil {
-		return err
+	err := r.Get(ctx, client.ObjectKeyFromObject(pod), report)
+	if err == nil {
+		err = r.Delete(ctx, report)
 	}
+	// A report that cannot be deleted must not leave the pod Contained.
+	err = client.IgnoreNotFound(err)
 
 	// A pod that never had anything to do with superbox is left alone.
 	if errors.Is(reason, kube.ErrNoPolicy) && kube.Condition(pod) == nil && !gated(pod) {
-		return nil
+		return err
 	}
 
 	code := "NoPolicy"
@@ -100,12 +112,12 @@ func (r *Reconciler) withdraw(ctx context.Context, pod *corev1.Pod, reason error
 		code = "Ambiguous"
 	case errors.Is(reason, kube.ErrFinished):
 		if kube.Condition(pod) == nil {
-			return nil
+			return err
 		}
 		code = "Finished"
 	}
 
-	return r.setCondition(ctx, pod, corev1.ConditionFalse, code, reason.Error())
+	return errors.Join(err, r.setCondition(ctx, pod, corev1.ConditionFalse, code, reason.Error()))
 }
 
 func (r *Reconciler) waiting(ctx context.Context, pod *corev1.Pod, stale, reason error) error {

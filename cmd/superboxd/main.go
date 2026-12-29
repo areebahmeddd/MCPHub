@@ -258,7 +258,7 @@ func newManager(ctx context.Context, config *rest.Config, o options) (ctrl.Manag
 	mgr, err := ctrl.NewManager(config, ctrl.Options{
 		Scheme:                        scheme,
 		Cache:                         cache.Options{DefaultNamespaces: namespaces},
-		Metrics:                       metricsserver.Options{BindAddress: "0"}, // see run
+		Metrics:                       metricsserver.Options{BindAddress: "0"}, // off, because run serves them
 		HealthProbeBindAddress:        healthAddress,
 		LeaderElection:                true,
 		LeaderElectionID:              "superboxd",

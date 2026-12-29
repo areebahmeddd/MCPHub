@@ -4,6 +4,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0), and 
 
 ## [Unreleased]
 
+### Fixed
+
+- A pod whose box policy is gone loses its `Contained` condition even if Kubernetes refuses to delete its report.
+- A box that turns out to be open loses its earlier proof, and `onBreach: Delete` applies, even if Kubernetes refuses to store the new report.
+
 ## [1.0.0] - 2026-12-28
 
 ### Added

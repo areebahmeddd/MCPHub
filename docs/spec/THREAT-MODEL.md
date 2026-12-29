@@ -84,7 +84,7 @@ For Docker and Podman there is only the X-ray: no tokens.
 
 ## Cryptography
 
-- Tokens: ES384, which every resource in the examples accepts. It is not quantum safe, but Kubernetes accepts only RSA and ECDSA signatures. A token lasts at most 5 minutes, so recording one to break it later gains nothing.
+- Tokens: ES384, which every resource in the examples accepts. It is not quantum safe. Kubernetes accepts tokens signed with ML-DSA from version 1.38 (before that, only RSA and ECDSA). Older API servers can reject an issuer altogether if it publishes a key of a kind they do not know. The short life of a token limits the damage if it is stolen, but it does not protect against a broken signing key.
 - Evidence: an [in-toto](https://in-toto.io) statement in a [DSSE](https://github.com/dsse-lf/dsse) envelope, signed with both ECDSA P-384 and the post-quantum ML-DSA-87 ([FIPS 204](https://csrc.nist.gov/pubs/fips/204/final)). Both must verify, so an audit record can still be trusted if one of the two is broken. No standard says how to use ML-DSA with DSSE. superbox signs the usual DSSE bytes directly, without hashing them first, so other tools may only be able to check the ECDSA half.
 - Tokens and evidence use separate keys. All keys come from Go's standard library and are stored unencrypted in a Kubernetes Secret, so turn on encryption at rest. There is no KMS or HSM support.
 
