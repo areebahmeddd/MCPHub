@@ -4,6 +4,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0), and 
 
 ## [Unreleased]
 
+### Added
+
+- An [example](https://github.com/areebahmeddd/superbox/blob/main/examples/README.md#agent-router) for MCP servers behind Agent Router.
+
 ### Fixed
 
 - A pod whose box policy is gone loses its `Contained` condition even if Kubernetes refuses to delete its report.

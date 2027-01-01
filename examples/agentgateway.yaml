@@ -10,8 +10,10 @@ metadata:
   namespace: tools
 data:
   config.yaml: |
+    gateways:
+      default:
+        port: 3000
     mcp:
-      port: 3000
       policies:
         jwtAuth:
           mode: strict
@@ -45,7 +47,7 @@ spec:
       automountServiceAccountToken: false
       containers:
         - name: agentgateway
-          image: ghcr.io/agentgateway/agentgateway:v1.8.1
+          image: ghcr.io/agentgateway/agentgateway:v1.9.0
           args: [-f, /config/config.yaml]
           env:
             - name: SSL_CERT_FILE

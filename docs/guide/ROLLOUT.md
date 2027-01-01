@@ -56,7 +56,7 @@ Stay here until that number is zero, or every remaining case is one you want to 
 Pick one sensitive action, such as writing to production, and make the resource ask for proof:
 
 - **Kubernetes API:** turn the token into a group, and bind the role to it. [Managed clusters](../../examples/README.md#managed-clusters) differ in whether and how they allow this.
-- **MCP tools:** put [agentgateway](../../examples/README.md#agentgateway) in front of the server.
+- **MCP tools:** put [agentgateway](../../examples/README.md#agentgateway) or [Agent Router](../../examples/README.md#agent-router) in front of the server.
 - **Secrets:** add a JWT role to [OpenBao](../../examples/README.md#openbao).
 - **The model itself:** put agentgateway in front of the model's API with the rule `jwt.box.network == "proved"`, and keep the API key there. An agent without proof then cannot use its model.
 

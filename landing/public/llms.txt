@@ -8,14 +8,14 @@ It works with Docker, Podman and Kubernetes 1.35 or later. The command-line tool
 - **Verdicts:** `proved`, `broken` if the wall was seen open, `unproved` if superbox cannot tell. Only `proved` counts.
 - **Test a container:** `superbox xray my-agent`. In CI, `--require network,files,keys` exits with code 2 if one of those walls is not proved.
 - **Test a pod:** `superbox xray pod/my-agent -n agents`. Nothing needs to be installed in the cluster.
-- **Tokens:** an ES384 JWT that lasts at most 5 minutes. The Kubernetes API, MCP servers behind agentgateway, OpenBao and other products that check JWT claims and accept ES384 can use it with rules they already support. Tokens need Kubernetes.
+- **Tokens:** an ES384 JWT that lasts at most 5 minutes. The Kubernetes API, MCP servers behind agentgateway or Agent Router, OpenBao and other products that check JWT claims and accept ES384 can use it with rules they already support. Tokens need Kubernetes.
 - **Open standards:** OAuth 2.0 Token Exchange (RFC 8693), JWT assertions (RFC 7523), SPIFFE, Entity Attestation Tokens (RFC 9711), in-toto and DSSE.
 - **Limits:** superbox tries a fixed list of ways out, trusts the cluster it runs in, and does not judge whether an allowed action is wise. It tests sandboxes and does not build them.
 
 ## Start
 
 - [README](https://github.com/areebahmeddd/superbox/blob/main/README.md): installation, first X-ray, cluster setup and supported platforms
-- [Examples](https://github.com/areebahmeddd/superbox/blob/main/examples/README.md): rules for the Kubernetes API, agentgateway, OpenBao and OpenShell
+- [Examples](https://github.com/areebahmeddd/superbox/blob/main/examples/README.md): rules for the Kubernetes API, agentgateway, Agent Router, OpenBao and OpenShell
 - [Rollout](https://github.com/areebahmeddd/superbox/blob/main/docs/guide/ROLLOUT.md): from Audit to Enforce
 
 ## Reference

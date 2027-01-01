@@ -73,9 +73,14 @@ The command-line tool runs on Linux, macOS and Windows, on amd64 and arm64.
 
 2. X-ray a running container:
 
-   ```console
-   $ docker run -d --name my-agent -e GITHUB_TOKEN=x -v "$PWD:/work" alpine sleep 600
-   $ superbox xray my-agent
+   ```sh
+   docker run -d --name my-agent -e GITHUB_TOKEN=x -v "$PWD:/work" alpine sleep 600
+   superbox xray my-agent
+   ```
+
+   Example output, shortened:
+
+   ```text
    my-agent
    kernel: shared   revision: sha256:48ff72ffd3d0
 
@@ -173,12 +178,12 @@ The result is an ES384 JWT that lasts at most 5 minutes. Resources verify it lik
 
 Each of these is a rule in a product that already supports it, with no superbox code. The [examples](examples/README.md) say how to set them up, and [ROLLOUT](docs/guide/ROLLOUT.md) how to introduce them step by step:
 
-| Resource                                                      | Rule                                                                                                                                  |
-| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| [Kubernetes API](examples/kubernetes-api.yaml)                | The group `superbox:contained` when the network, files and keys walls are proved, then [ordinary RBAC](examples/kubernetes-rbac.yaml) |
-| [MCP servers behind agentgateway](examples/agentgateway.yaml) | Write tools only when `jwt.box.network == "proved"`                                                                                   |
-| [OpenBao](examples/openbao.sh)                                | Read a secret only when `/box/network` and `/box/keys` are `proved`                                                                   |
-| [OpenShell sandboxes](examples/openshell-policy.yaml)         | The supervisor fetches the token, so the agent never holds it                                                                         |
+| Resource                                                                                                    | Rule                                                                                                                                  |
+| ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| [Kubernetes API](examples/kubernetes-api.yaml)                                                              | The group `superbox:contained` when the network, files and keys walls are proved, then [ordinary RBAC](examples/kubernetes-rbac.yaml) |
+| MCP servers behind [agentgateway](examples/agentgateway.yaml) or [Agent Router](examples/agent-router.yaml) | Write tools only when the claim `box.network` is `proved`                                                                             |
+| [OpenBao](examples/openbao.sh)                                                                              | Read a secret only when `/box/network` and `/box/keys` are `proved`                                                                   |
+| [OpenShell sandboxes](examples/openshell-policy.yaml)                                                       | The supervisor fetches the token, so the agent never holds it                                                                         |
 
 Any other product that can check the claims of a JWT can use the same rule, such as Istio or Envoy Gateway. It has to accept [ES384](examples/README.md#other-products).
 
@@ -194,6 +199,7 @@ Any other product that can check the claims of a JWT can use the same rule, such
 | Alibaba Cloud ACK, DigitalOcean, OVHcloud, Scaleway                   | Should work | Should work | Not tested. [Turn on network policies](docs/guide/OPERATIONS.md#network-plugins) first      |
 | gVisor, Kata Containers (microVMs)                                    | Yes         | Yes         | In plain Docker the network wall stays `unproved`                                           |
 | Virtual machines                                                      | Yes         | Yes         | Only the containers on them. Tokens need Kubernetes                                         |
+| Agent Substrate (many sandboxes in one pod)                           | No          | No          | superbox tests the pod, not the sandboxes in it                                             |
 | AWS Lambda, Cloudflare Workers, Fly.io and other serverless platforms | No          | No          | A probe cannot be placed next to the agent                                                  |
 
 superboxd can also sit [behind a proxy or load balancer](docs/guide/OPERATIONS.md#behind-a-proxy-or-load-balancer).

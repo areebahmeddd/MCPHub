@@ -9,6 +9,7 @@ Start with [Getting Started](../README.md#run-it-in-a-cluster), which installs s
 | [agents.yaml](agents.yaml)                                                                       | A BoxPolicy and two agents, one with a network policy and one without |
 | [kubernetes-api.yaml](kubernetes-api.yaml), [kubernetes-rbac.yaml](kubernetes-rbac.yaml)         | The Kubernetes API lets only a proved box change deployments          |
 | [agentgateway.yaml](agentgateway.yaml)                                                           | An MCP server whose write tools need a proved network wall            |
+| [agent-router.yaml](agent-router.yaml)                                                           | The same rules in Agent Router                                        |
 | [openbao.sh](openbao.sh)                                                                         | A secret that only a proved box can read                              |
 | [openshell-policy.yaml](openshell-policy.yaml), [openshell-profile.yaml](openshell-profile.yaml) | OpenShell sandboxes that get their token without the agent seeing it  |
 
@@ -66,6 +67,16 @@ Then bind roles to the user `superbox:system:serviceaccount:agents:agent`, which
 4. Point your MCP client at `http://agentgateway.tools.svc:3000`.
 
 Any box may look at the pods of `production`. The other tools need a box whose network wall is proved. A box with a network policy also needs a rule that lets it reach port 3000 in `tools`.
+
+## Agent Router
+
+1. Install [Envoy Gateway](https://theagentrouter.ai/docs/getting-started/prerequisites) and [Agent Router](https://theagentrouter.ai/docs/getting-started/installation).
+2. Create the namespace `production`, which the MCP server may edit.
+3. Apply `agent-router.yaml`, which creates the namespace `tools`.
+4. Create the ConfigMap `superbox-ca` in `tools`, as in [Getting Started](../README.md#run-it-in-a-cluster). If superboxd's certificate is public, replace `caCertificateRefs` with `wellKnownCACertificates: System`.
+5. Point your MCP client at `http://agent-router.envoy-gateway-system.svc:3000/mcp`.
+
+The rules are the same as for [agentgateway](#agentgateway). A box with a network policy needs a rule that lets it reach port 3000 in `envoy-gateway-system`.
 
 ## OpenBao
 
